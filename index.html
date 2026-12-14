@@ -215,6 +215,8 @@
         padding: 0.22rem 0.7rem; font-size: 0.8rem; font-weight: 600;
       }
       .about { color: var(--muted); font-size: 0.95rem; margin: 0; }
+      .instagram-link { color: var(--teal); font-weight: 700; font-size: 0.95rem; text-decoration: none; overflow-wrap: anywhere; }
+      .instagram-link:hover { text-decoration: underline; }
       .rating-box {
         background: var(--surface-2); border-radius: 14px; padding: 0.8rem 0.95rem;
         display: flex; flex-direction: column; gap: 0.35rem;
@@ -640,6 +642,10 @@
                   <label for="sExperience">Sua experiência <span class="hint">(opcional)</span></label>
                   <input type="text" id="sExperience" placeholder="Ex.: 10 anos de experiência" />
                 </div>
+                <div class="field">
+                  <label for="sInstagram">Instagram <span class="hint">(opcional)</span></label>
+                  <input type="text" id="sInstagram" placeholder="@seuusuario" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                </div>
                 <div class="field full">
                   <label for="sAbout">Conte um pouco do seu trabalho <span class="hint">(opcional)</span></label>
                   <textarea id="sAbout" placeholder="Ex.: Costuro há 15 anos, faço vestidos de festa e ajustes em geral. Atendo com hora marcada."></textarea>
@@ -919,6 +925,10 @@
               <div class="field">
                 <label for="eExperience">Sua experiência <span class="hint">(opcional)</span></label>
                 <input type="text" id="eExperience" placeholder="Ex.: 10 anos de experiência" />
+              </div>
+              <div class="field">
+                <label for="eInstagram">Instagram <span class="hint">(opcional)</span></label>
+                <input type="text" id="eInstagram" placeholder="@seuusuario" autocomplete="off" autocapitalize="none" spellcheck="false" />
               </div>
               <div class="field full">
                 <label for="eAbout">Conte um pouco do seu trabalho <span class="hint">(opcional)</span></label>
@@ -1249,8 +1259,20 @@
           var s = String(v || "");
           return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(s) ? s : "";
         }
-        // O campo foto guarda a foto de perfil e, quando há portfólio,
-        // um JSON {"perfil": "...", "trabalhos": ["...", ...]}.
+        // Aceita "@usuario", "usuario" ou o link do perfil, e guarda só o
+        // nome de usuário. Valor fora do padrão do Instagram vira vazio,
+        // para o link do cartão nunca apontar para outro lugar.
+        function cleanInstagram(v) {
+          var s = String(v || "").trim();
+          s = s.replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i, "");
+          s = s.replace(/[/?#].*$/, "").replace(/^@+/, "").trim();
+          if (!/^[A-Za-z0-9._]{1,30}$/.test(s)) return "";
+          if (s.charAt(0) === "." || s.charAt(s.length - 1) === "." || s.indexOf("..") !== -1) return "";
+          return s;
+        }
+        // O campo foto guarda a foto de perfil e, quando há portfólio
+        // ou Instagram, um JSON {"perfil": "...", "trabalhos": [...],
+        // "instagram": "usuario"} (sem coluna nova no banco).
         // Valor antigo (só a data URL do perfil) continua valendo.
         function parseFoto(v) {
           var s = String(v || "").trim();
@@ -1260,13 +1282,14 @@
               var works = Array.isArray(o.trabalhos) ? o.trabalhos : [];
               return {
                 photo: safePhoto(o.perfil),
-                works: works.map(safePhoto).filter(Boolean).slice(0, 12)
+                works: works.map(safePhoto).filter(Boolean).slice(0, 12),
+                instagram: cleanInstagram(o.instagram)
               };
             } catch (e) {
-              return { photo: "", works: [] };
+              return { photo: "", works: [], instagram: "" };
             }
           }
-          return { photo: safePhoto(s), works: [] };
+          return { photo: safePhoto(s), works: [], instagram: "" };
         }
 
         var toastTimer = null;
@@ -1354,7 +1377,7 @@
             if (activeCategory && s.categories.indexOf(activeCategory) === -1) return false;
             if (city && normalize(s.city) !== normalize(city)) return false;
             if (q) {
-              var hay = normalize([s.name, s.city, s.neighborhood, s.about, s.categories.join(" ")].join(" "));
+              var hay = normalize([s.name, s.city, s.neighborhood, s.about, s.instagram, s.categories.join(" ")].join(" "));
               if (hay.indexOf(q) === -1) return false;
             }
             return true;
@@ -1441,6 +1464,10 @@
             '<div class="tags">' + tags + "</div>" +
             (meta ? '<p class="meta-line">' + esc(meta) + "</p>" : "") +
             (s.about ? '<p class="about">' + esc(s.about) + "</p>" : "") +
+            (s.instagram
+              ? '<p style="margin:0;"><a class="instagram-link" href="https://instagram.com/' + esc(s.instagram) +
+                '" target="_blank" rel="noopener">Instagram: @' + esc(s.instagram) + "</a></p>"
+              : "") +
             (s.works && s.works.length
               ? '<div><p class="meta-line">Trabalhos dela</p><div class="gallery">' +
                 s.works.map(function (w, i) {
@@ -2104,9 +2131,10 @@
           renderEditCats();
         });
 
-        function fotoFieldValue(photo, works) {
-          return works.length
-            ? JSON.stringify({ perfil: photo || "", trabalhos: works })
+        function fotoFieldValue(photo, works, instagram) {
+          var user = cleanInstagram(instagram);
+          return (works.length || user)
+            ? JSON.stringify({ perfil: photo || "", trabalhos: works, instagram: user })
             : (photo || null);
         }
 
@@ -2118,6 +2146,8 @@
           var neighborhood = $("sNeighborhood").value.trim();
           var where = $("sWhere").value.trim();
           var experience = $("sExperience").value.trim();
+          var instagramRaw = $("sInstagram").value.trim();
+          var instagram = cleanInstagram(instagramRaw);
           var about = $("sAbout").value.trim();
           var email = $("sEmail").value.trim();
           var password = $("sPassword").value;
@@ -2129,6 +2159,7 @@
           else if (!city) msg = "Escreva sua cidade.";
           else if (!neighborhood) msg = "Escreva seu bairro.";
           else if (!cats.length) msg = "Marque pelo menos um tipo de costura que você faz.";
+          else if (instagramRaw && !instagram) msg = "Confira o Instagram: escreva como @seuusuario.";
           else if (!validEmail(email)) msg = "Confira seu e-mail: é com ele que você entra depois.";
           else if (password.length < 6) msg = "A senha precisa ter pelo menos 6 letras ou números.";
           else if (!$("sTerms").checked) msg = "Marque “Li e aceito” para concluir o cadastro.";
@@ -2154,7 +2185,7 @@
               onde_costura: where || null,
               experiencia: experience || null,
               descricao: about || null,
-              foto: fotoFieldValue(seamstressPhotoData, seamstressWorks),
+              foto: fotoFieldValue(seamstressPhotoData, seamstressWorks, instagram),
               aprovada: false
             }, session).then(function () { return session; });
           }).then(function (session) {
@@ -2238,6 +2269,8 @@
           $("eNeighborhood").value = row ? (row.bairro || "") : "";
           $("eWhere").value = row ? (row.onde_costura || "") : "";
           $("eExperience").value = row ? (row.experiencia || "") : "";
+          var editInstagram = cleanInstagram((row && row.instagram) || foto.instagram);
+          $("eInstagram").value = editInstagram ? "@" + editInstagram : "";
           $("eAbout").value = row ? (row.descricao || "") : "";
           editCats = {};
           (row && Array.isArray(row.servicos) ? row.servicos : []).forEach(function (c) {
@@ -2349,6 +2382,8 @@
           var neighborhood = $("eNeighborhood").value.trim();
           var where = $("eWhere").value.trim();
           var experience = $("eExperience").value.trim();
+          var instagramRaw = $("eInstagram").value.trim();
+          var instagram = cleanInstagram(instagramRaw);
           var about = $("eAbout").value.trim();
           var cats = CATEGORIES.filter(function (c) { return editCats[c]; });
           var err = $("seamstressEditError");
@@ -2358,6 +2393,7 @@
           else if (!city) msg = "Escreva sua cidade.";
           else if (!neighborhood) msg = "Escreva seu bairro.";
           else if (!cats.length) msg = "Marque pelo menos um tipo de costura que você faz.";
+          else if (instagramRaw && !instagram) msg = "Confira o Instagram: escreva como @seuusuario.";
           if (msg) { err.textContent = msg; err.classList.add("show"); return; }
           err.classList.remove("show");
 
@@ -2370,7 +2406,7 @@
             onde_costura: where || null,
             experiencia: experience || null,
             descricao: about || null,
-            foto: fotoFieldValue(editPhotoData, editWorks)
+            foto: fotoFieldValue(editPhotoData, editWorks, instagram)
           };
           var btn = $("seamstressEditSubmit");
           btn.disabled = true;
@@ -2772,6 +2808,7 @@
             experience: row.experiencia || "",
             photo: foto.photo,
             works: foto.works,
+            instagram: cleanInstagram(row.instagram || foto.instagram),
             featured: !!row.destaque,
             createdAt: row.criado_em ? new Date(row.criado_em).getTime() : 0,
             reviews: []
