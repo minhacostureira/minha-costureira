@@ -117,7 +117,7 @@
   .client-row{display:flex;align-items:center;gap:.9rem}
   .client-row .info{flex:1;min-width:0}
   .client-row h3{font-size:1.12rem;overflow-wrap:anywhere}
-  .client-row .act-whats{padding:.7rem 1rem;min-height:52px;flex:none}
+  .client-actions{margin-top:.9rem}
   .overlay{position:fixed;inset:0;background:rgba(28,8,33,.55);display:grid;place-items:center;padding:1rem;z-index:50}
   .dialog{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
     padding:1.4rem 1.25rem;max-width:420px;width:100%}
@@ -348,8 +348,10 @@
       (c.cidade ? '<p class="where">📍 ' + esc(c.cidade) + '</p>' : "") +
       (c.whatsapp ? '<p class="when">WhatsApp: ' + esc(fmtPhone(c.whatsapp)) + '</p>' : "") +
       (c.criado_em ? '<p class="when">Cadastrou em ' + esc(fmtDate(c.criado_em)) + '</p>' : "") +
-      '</div>' +
+      '</div></div>' +
+      '<div class="actions client-actions">' +
       (wa ? '<a class="act act-whats" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
+      '<button class="act act-reject' + (wa ? "" : " full") + '" type="button" data-action="delete-client" data-id="' + esc(c.id) + '">Apagar</button>' +
       '</div></article>';
   }
   function render(){
@@ -394,17 +396,33 @@
       if (String(seamstresses[i].id) === String(id)) return seamstresses[i];
     return null;
   }
+  function findClient(id){
+    for (var i = 0; i < clients.length; i++)
+      if (String(clients[i].id) === String(id)) return clients[i];
+    return null;
+  }
   $("list").addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("[data-action]") : null;
     if (!btn) return;
     var id = btn.getAttribute("data-id"), action = btn.getAttribute("data-action");
+    if (action === "delete-client") {
+      var c = findClient(id);
+      var clientName = c ? (c.nome || "esse cliente") : "esse cliente";
+      pendingDelete = { kind: "cliente", id: id, name: clientName };
+      $("confirmTitle").textContent = "Apagar cliente?";
+      $("confirmText").textContent =
+        "O cadastro de " + clientName + " será apagado de vez e ele sai da lista de clientes. Não tem como desfazer.";
+      $("confirmDelete").textContent = "Apagar";
+      $("confirmOverlay").hidden = false;
+      return;
+    }
     var s = findSeamstress(id);
     var name = s ? (s.nome || "essa costureira") : "essa costureira";
     if (action === "accept") patchSeamstress(id, { aprovada: true }, name + " aprovada! Já aparece no aplicativo.");
     else if (action === "star") patchSeamstress(id, { destaque: true }, name + " agora é destaque.");
     else if (action === "unstar") patchSeamstress(id, { destaque: false }, "Destaque retirado de " + name + ".");
     else if (action === "delete") {
-      pendingDelete = { id: id, name: name, approved: !!(s && s.aprovada) };
+      pendingDelete = { kind: "costureira", id: id, name: name, approved: !!(s && s.aprovada) };
       $("confirmTitle").textContent = pendingDelete.approved ? "Apagar do aplicativo?" : "Recusar cadastro?";
       $("confirmText").textContent = pendingDelete.approved
         ? "O cadastro de " + name + " será apagado de vez e ela sai da busca. Não tem como desfazer."
@@ -424,6 +442,25 @@
     var del = pendingDelete; pendingDelete = null;
     $("confirmOverlay").hidden = true;
     setBusy(del.id, true);
+    if (del.kind === "cliente") {
+      api("/rest/v1/clientes?id=eq." + encodeURIComponent(del.id), {
+        method: "DELETE", prefer: "return=representation"
+      }).then(function(rows){
+        if (!Array.isArray(rows) || !rows.length) {
+          var err = new Error("nao-apagou"); err.notDeleted = true; throw err;
+        }
+        clients = clients.filter(function(c){ return String(c.id) !== String(del.id); });
+        render();
+        toast("Cliente " + del.name + " apagado.");
+      }).catch(function(e){
+        setBusy(del.id, false);
+        if (e.sessionExpired) { showLogin("Sua sessão venceu. Entre de novo."); return; }
+        toast(e.notDeleted
+          ? "Não consegui apagar " + del.name + ": o cadastro continua lá. Toque em Atualizar e tente de novo."
+          : "Não deu para apagar " + del.name + ". Confira a internet e tente de novo.");
+      });
+      return;
+    }
     api("/rest/v1/costureiras?id=eq." + encodeURIComponent(del.id), { method: "DELETE" })
       .then(function(){ toast("Cadastro de " + del.name + " apagado."); return loadAll(); })
       .catch(function(e){
