@@ -122,7 +122,7 @@
         position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%);
         width: 1.1rem; height: 1.1rem; color: var(--muted); pointer-events: none;
       }
-      input[type="text"], input[type="tel"], select, textarea {
+      input[type="text"], input[type="tel"], input[type="email"], input[type="password"], select, textarea {
         width: 100%;
         border: 1.5px solid var(--line);
         border-radius: 12px;
@@ -320,6 +320,30 @@
       .lightbox-nav .count { color: var(--muted); font-weight: 700; }
       .error { color: var(--coral-dark); font-weight: 600; font-size: 0.9rem; margin: 0.7rem 0 0; display: none; }
       .error.show { display: block; }
+      .auth-switch {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem;
+        border: 1.5px dashed var(--line); border-radius: 14px;
+        padding: 0.8rem 1rem; margin: 0 0 1.2rem; background: var(--surface-2);
+        font-size: 0.95rem;
+      }
+      .auth-switch strong { font-weight: 700; }
+      .auth-switch .spacer { flex: 1; }
+      .status-banner {
+        border-radius: 14px; padding: 0.95rem 1.1rem; margin: 0 0 1.2rem;
+        font-weight: 600; font-size: 0.96rem;
+      }
+      .status-banner.waiting { background: #fdf0d8; color: #6b4503; border: 1.5px dashed var(--gold); }
+      .status-banner.approved { background: #e2f4ea; color: #14532d; border: 1.5px dashed var(--teal); }
+      @media (prefers-color-scheme: dark) {
+        .status-banner.waiting { background: #3d2c08; color: #f6d488; }
+        .status-banner.approved { background: #123524; color: #a7e8c3; }
+      }
+      .status-banner span { display: block; font-weight: 400; font-size: 0.9rem; margin-top: 0.15rem; }
+      .link-row { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin-top: 0.6rem; }
+      .my-reviews { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 0.8rem; }
+      .my-reviews:empty { margin-top: 0; }
+      .modal-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 0.6rem; margin-top: 1.1rem; }
+      .section-title { font-size: 1.1rem; font-weight: 800; margin: 1.4rem 0 0.2rem; }
       .client-card {
         background: var(--plum-deep); color: #fdf6fd; border-radius: var(--radius);
         padding: 1.5rem; position: relative; overflow: hidden;
@@ -525,9 +549,16 @@
           <div class="panel">
             <h2 id="seamstressTitle">Sou costureira</h2>
             <p class="sub">Cadastre-se para aparecer na busca e receber pedidos de orçamento direto no seu WhatsApp.</p>
+            <div class="auth-switch" id="seamstressAuthSwitch">
+              <strong>Já sou costureira</strong>
+              <span>Entre para editar seu perfil e fotos.</span>
+              <span class="spacer"></span>
+              <button class="btn btn-plum" type="button" id="openSeamstressLoginBtn">Entrar</button>
+            </div>
             <div class="success-box" id="seamstressSuccess" hidden>
               <h3>Cadastro enviado!</h3>
               <p id="seamstressSuccessText">Seu perfil está aguardando aprovação. Assim que for aprovado, você aparece na busca e começa a receber pedidos de orçamento no seu WhatsApp.</p>
+              <button class="btn btn-coral" type="button" id="seamstressEnterBtn">Entrar no meu perfil</button>
               <button class="btn btn-outline" type="button" id="seamstressAgainBtn">Cadastrar outra costureira</button>
             </div>
             <form id="seamstressForm" novalidate>
@@ -551,6 +582,14 @@
                 <div class="field full">
                   <label>O que você costura? * <span class="hint">Toque para marcar</span></label>
                   <div class="cat-pick" id="seamstressCats"></div>
+                </div>
+                <div class="field">
+                  <label for="sWhere">Onde você costura? <span class="hint">(opcional)</span></label>
+                  <input type="text" id="sWhere" placeholder="Ex.: Ateliê em casa, no Centro" />
+                </div>
+                <div class="field">
+                  <label for="sExperience">Sua experiência <span class="hint">(opcional)</span></label>
+                  <input type="text" id="sExperience" placeholder="Ex.: 10 anos de experiência" />
                 </div>
                 <div class="field full">
                   <label for="sAbout">Conte um pouco do seu trabalho <span class="hint">(opcional)</span></label>
@@ -577,9 +616,19 @@
                   <div class="works-preview" id="sWorksPreview"></div>
                 </div>
               </div>
+              <div class="form-grid" style="margin-top:0.9rem;">
+                <div class="field">
+                  <label for="sEmail">Seu e-mail * <span class="hint">(para entrar depois)</span></label>
+                  <input type="email" id="sEmail" placeholder="voce@email.com" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="sPassword">Crie uma senha * <span class="hint">(mínimo 6 letras/números)</span></label>
+                  <input type="password" id="sPassword" placeholder="Sua senha" autocomplete="new-password" />
+                </div>
+              </div>
               <p class="error" id="seamstressError" role="alert"></p>
               <button class="btn btn-coral" type="submit" id="seamstressSubmit" style="width:100%; margin-top:1.1rem;">Enviar cadastro</button>
-              <p class="form-note">Depois do envio, seu perfil passa por uma conferência rápida. Assim que for aprovado, ele aparece na busca para as clientes da sua cidade.</p>
+              <p class="form-note">Com e-mail e senha você entra depois em “Já sou costureira” para editar seu perfil. Depois do envio, seu perfil passa por uma conferência rápida; assim que for aprovado, ele aparece na busca para as clientes da sua cidade.</p>
             </form>
           </div>
 
@@ -588,9 +637,10 @@
             <p>Faça seu cadastro rapidinho para pedir orçamento e avaliar as costureiras depois do serviço.</p>
             <div class="stitch" id="clientStatus">
               <strong>Você ainda não se cadastrou</strong>
-              <span>Leva menos de um minuto: nome, WhatsApp e cidade.</span>
+              <span>Leva menos de um minuto: nome, WhatsApp, cidade, e-mail e senha.</span>
             </div>
             <button class="btn btn-coral" type="button" id="openClientBtn" style="width:100%;">Fazer meu cadastro</button>
+            <button class="btn btn-outline" type="button" id="openClientLoginBtn" style="width:100%; margin-top:0.6rem; border-color:rgba(255,255,255,0.65); color:#fdf6fd;">Já sou cliente, entrar</button>
           </div>
         </div>
       </section>
@@ -609,14 +659,15 @@
       </div>
     </footer>
 
-    <!-- Modal: cadastro de cliente -->
+    <!-- Modal: cliente (cadastro, entrada e perfil) -->
     <div class="overlay" id="clientOverlay" role="dialog" aria-modal="true" aria-labelledby="clientTitle">
       <div class="modal">
         <div class="modal-head">
           <h2 id="clientTitle">Cadastro de cliente</h2>
           <button class="close-btn" type="button" data-close aria-label="Fechar">✕</button>
         </div>
-        <p class="sub">Com o cadastro feito, você pede orçamento e avalia as costureiras.</p>
+        <p class="sub" id="clientSub">Com o cadastro feito, você pede orçamento e avalia as costureiras.</p>
+
         <form id="clientForm" novalidate>
           <div class="form-grid">
             <div class="field full">
@@ -631,10 +682,67 @@
               <label for="cCity">Cidade *</label>
               <input type="text" id="cCity" placeholder="Ex.: Montes Claros" autocomplete="address-level2" />
             </div>
+            <div class="field full">
+              <label for="cEmail">Seu e-mail * <span class="hint">(para entrar depois)</span></label>
+              <input type="email" id="cEmail" placeholder="voce@email.com" autocomplete="email" />
+            </div>
+            <div class="field full">
+              <label for="cPassword">Crie uma senha * <span class="hint">(mínimo 6 letras/números)</span></label>
+              <input type="password" id="cPassword" placeholder="Sua senha" autocomplete="new-password" />
+            </div>
           </div>
           <p class="error" id="clientError" role="alert"></p>
           <button class="btn btn-coral" type="submit" id="clientSubmit" style="width:100%; margin-top:1.1rem;">Salvar cadastro</button>
+          <div class="link-row">
+            <button class="btn-link" type="button" id="clientToLoginBtn">Já sou cliente, entrar</button>
+          </div>
         </form>
+
+        <form id="clientLoginForm" novalidate hidden>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="clEmail">Seu e-mail</label>
+              <input type="email" id="clEmail" placeholder="voce@email.com" autocomplete="email" />
+            </div>
+            <div class="field full">
+              <label for="clPassword">Sua senha</label>
+              <input type="password" id="clPassword" placeholder="Sua senha" autocomplete="current-password" />
+            </div>
+          </div>
+          <p class="error" id="clientLoginError" role="alert"></p>
+          <button class="btn btn-coral" type="submit" id="clientLoginSubmit" style="width:100%; margin-top:1.1rem;">Entrar</button>
+          <div class="link-row">
+            <button class="btn-link" type="button" id="clientToSignupBtn">Ainda não tenho cadastro</button>
+            <button class="btn-link" type="button" id="clientForgotBtn">Esqueci minha senha</button>
+          </div>
+        </form>
+
+        <div id="clientProfile" hidden>
+          <form id="clientEditForm" novalidate>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="ceName">Seu nome *</label>
+                <input type="text" id="ceName" autocomplete="name" />
+              </div>
+              <div class="field full">
+                <label for="cePhone">WhatsApp * <span class="hint">(com DDD)</span></label>
+                <input type="tel" id="cePhone" inputmode="tel" autocomplete="tel" />
+              </div>
+              <div class="field full">
+                <label for="ceCity">Cidade *</label>
+                <input type="text" id="ceCity" autocomplete="address-level2" />
+              </div>
+            </div>
+            <p class="error" id="clientEditError" role="alert"></p>
+            <div class="modal-actions">
+              <button class="btn btn-coral" type="submit" id="clientEditSubmit">Salvar alterações</button>
+              <button class="btn btn-outline" type="button" id="clientLogoutBtn">Sair</button>
+            </div>
+          </form>
+          <h3 class="section-title">Minhas avaliações</h3>
+          <p class="sub" id="myReviewsEmpty">Você ainda não avaliou nenhuma costureira.</p>
+          <div class="my-reviews" id="myReviewsList"></div>
+        </div>
       </div>
     </div>
 
@@ -693,6 +801,115 @@
           <p class="error" id="reviewError" role="alert"></p>
           <button class="btn btn-coral" type="submit" id="reviewSubmit" style="width:100%; margin-top:1.1rem;">Publicar avaliação</button>
         </form>
+      </div>
+    </div>
+
+    <!-- Modal: área da costureira (entrada e edição do perfil) -->
+    <div class="overlay" id="seamstressOverlay" role="dialog" aria-modal="true" aria-labelledby="seamstressLoginTitle">
+      <div class="modal">
+        <div class="modal-head">
+          <h2 id="seamstressLoginTitle">Já sou costureira</h2>
+          <button class="close-btn" type="button" data-close aria-label="Fechar">✕</button>
+        </div>
+        <p class="sub" id="seamstressLoginSub">Entre com o e-mail e a senha do seu cadastro para editar seu perfil.</p>
+
+        <form id="seamstressLoginForm" novalidate>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="slEmail">Seu e-mail</label>
+              <input type="email" id="slEmail" placeholder="voce@email.com" autocomplete="email" />
+            </div>
+            <div class="field full">
+              <label for="slPassword">Sua senha</label>
+              <input type="password" id="slPassword" placeholder="Sua senha" autocomplete="current-password" />
+            </div>
+          </div>
+          <p class="error" id="seamstressLoginError" role="alert"></p>
+          <button class="btn btn-coral" type="submit" id="seamstressLoginSubmit" style="width:100%; margin-top:1.1rem;">Entrar</button>
+          <div class="link-row">
+            <button class="btn-link" type="button" id="seamstressForgotBtn">Esqueci minha senha</button>
+          </div>
+        </form>
+
+        <div id="seamstressProfile" hidden>
+          <div class="status-banner waiting" id="seamstressStatusBanner"></div>
+          <form id="seamstressEditForm" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="eName">Seu nome *</label>
+                <input type="text" id="eName" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="ePhone">WhatsApp * <span class="hint">(com DDD)</span></label>
+                <input type="tel" id="ePhone" inputmode="tel" autocomplete="tel" />
+              </div>
+              <div class="field">
+                <label for="eCity">Cidade *</label>
+                <input type="text" id="eCity" autocomplete="address-level2" />
+              </div>
+              <div class="field">
+                <label for="eNeighborhood">Bairro *</label>
+                <input type="text" id="eNeighborhood" />
+              </div>
+              <div class="field full">
+                <label>O que você costura? * <span class="hint">Toque para marcar</span></label>
+                <div class="cat-pick" id="editCats"></div>
+              </div>
+              <div class="field">
+                <label for="eWhere">Onde você costura? <span class="hint">(opcional)</span></label>
+                <input type="text" id="eWhere" placeholder="Ex.: Ateliê em casa, no Centro" />
+              </div>
+              <div class="field">
+                <label for="eExperience">Sua experiência <span class="hint">(opcional)</span></label>
+                <input type="text" id="eExperience" placeholder="Ex.: 10 anos de experiência" />
+              </div>
+              <div class="field full">
+                <label for="eAbout">Conte um pouco do seu trabalho <span class="hint">(opcional)</span></label>
+                <textarea id="eAbout"></textarea>
+              </div>
+              <div class="field full">
+                <label>Sua foto</label>
+                <div class="photo-pick">
+                  <span class="ph-empty" id="ePhotoEmpty" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+                  </span>
+                  <img id="ePhotoPreview" alt="Prévia da sua foto" hidden />
+                  <label class="file-btn" for="ePhoto">Trocar foto</label>
+                  <input type="file" id="ePhoto" accept="image/*" />
+                </div>
+              </div>
+              <div class="field full">
+                <label>Fotos dos seus trabalhos <span class="hint">(até 6)</span></label>
+                <div class="photo-pick">
+                  <label class="file-btn" for="eWorks">Adicionar fotos</label>
+                  <input type="file" id="eWorks" accept="image/*" multiple />
+                  <span class="hint" id="eWorksCount">Nenhuma foto ainda</span>
+                </div>
+                <div class="works-preview" id="eWorksPreview"></div>
+              </div>
+            </div>
+            <p class="error" id="seamstressEditError" role="alert"></p>
+            <div class="modal-actions">
+              <button class="btn btn-coral" type="submit" id="seamstressEditSubmit">Salvar alterações</button>
+              <button class="btn btn-outline" type="button" id="seamstressLogoutBtn">Sair</button>
+            </div>
+          </form>
+
+          <h3 class="section-title">Clientes que te avaliaram</h3>
+          <p class="sub" id="myClientsEmpty">Nenhuma cliente te avaliou ainda. Quando avaliarem, elas aparecem aqui.</p>
+          <div class="my-reviews" id="myClientsList"></div>
+          <div id="clientProfileView" hidden>
+            <button class="btn-link" type="button" id="clientProfileBackBtn">← Voltar para as clientes</button>
+            <h3 class="section-title" id="clientProfileName"></h3>
+            <p class="meta-line" id="clientProfileMeta"></p>
+            <p style="margin:0.8rem 0 0;" id="clientProfileWhatsWrap" hidden>
+              <a class="btn btn-whats" id="clientProfileWhats" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+            </p>
+            <h3 class="section-title">Avaliações desta cliente</h3>
+            <p class="sub" id="clientProfileReviewsEmpty" hidden>Nenhuma avaliação encontrada desta cliente.</p>
+            <div class="my-reviews" id="clientProfileReviews"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -764,27 +981,130 @@
           options = options || {};
           var headers = {
             "apikey": SUPABASE_ANON_KEY,
-            "Authorization": "Bearer " + SUPABASE_ANON_KEY
+            "Authorization": "Bearer " + (options.token || SUPABASE_ANON_KEY)
           };
           if (options.body) headers["Content-Type"] = "application/json";
-          if (options.method === "POST") headers["Prefer"] = "return=minimal";
+          if (options.prefer) headers["Prefer"] = options.prefer;
+          else if (options.method === "POST") headers["Prefer"] = "return=minimal";
           return fetch(SUPABASE_URL + "/rest/v1/" + path, {
             method: options.method || "GET",
             headers: headers,
             body: options.body ? JSON.stringify(options.body) : undefined
           }).then(function (res) {
-            if (!res.ok) throw new Error("Supabase respondeu " + res.status);
-            if (res.status === 201 || res.status === 204) return null;
-            return res.json();
+            return res.text().then(function (text) {
+              var data = null;
+              try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+              if (!res.ok) {
+                var err = new Error("Supabase respondeu " + res.status);
+                err.status = res.status;
+                err.body = data;
+                throw err;
+              }
+              return data;
+            });
           });
         }
-        function sbSelect(query) { return sbRequest(query); }
-        function sbInsert(table, row) {
-          return sbRequest(table, { method: "POST", body: row });
+        function sbSelect(query, token) { return sbRequest(query, { token: token }); }
+        function sbInsert(table, row, token) {
+          return sbRequest(table, { method: "POST", body: row, token: token });
+        }
+        // Insere ligando ao usuário logado (user_id). Se a coluna ainda não
+        // existir no banco ou a regra de acesso barrar, tenta de novo sem o
+        // vínculo para o cadastro não se perder; ao entrar depois, a pessoa
+        // completa o perfil e o vínculo é criado.
+        function sbInsertOwned(table, row, session) {
+          if (!session || !session.uid) return sbInsert(table, row);
+          var owned = {};
+          Object.keys(row).forEach(function (k) { owned[k] = row[k]; });
+          owned.user_id = session.uid;
+          return sbInsert(table, owned, session.token).catch(function (err) {
+            if (err.status === 400 || err.status === 401 || err.status === 403) {
+              return sbInsert(table, owned).catch(function () {
+                return sbInsert(table, row);
+              });
+            }
+            throw err;
+          });
+        }
+
+        /* ---------- Login (Supabase Auth) ---------- */
+        function authRequest(path, body, token) {
+          var headers = {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + (token || SUPABASE_ANON_KEY),
+            "Content-Type": "application/json"
+          };
+          return fetch(SUPABASE_URL + "/auth/v1/" + path, {
+            method: "POST",
+            headers: headers,
+            body: body ? JSON.stringify(body) : undefined
+          }).then(function (res) {
+            return res.text().then(function (text) {
+              var data = null;
+              try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+              if (!res.ok) {
+                var err = new Error((data && (data.msg || data.message || data.error_description)) || ("Auth respondeu " + res.status));
+                err.status = res.status;
+                err.body = data;
+                throw err;
+              }
+              return data;
+            });
+          });
+        }
+        // Cria a conta. Devolve { uid, token } — token pode vir vazio se o
+        // Supabase pedir confirmação do e-mail antes do primeiro acesso.
+        function authSignUp(email, password) {
+          return authRequest("signup", { email: email, password: password }).then(function (data) {
+            var user = (data && data.user) || data || {};
+            if (user.identities && user.identities.length === 0) {
+              var err = new Error("Este e-mail já tem cadastro. Entre com sua senha.");
+              err.code = "already-registered";
+              throw err;
+            }
+            return { uid: user.id || "", token: (data && data.access_token) || "", email: email };
+          });
+        }
+        function authSignIn(email, password) {
+          return authRequest("token?grant_type=password", { email: email, password: password })
+            .then(function (data) {
+              return {
+                uid: (data.user && data.user.id) || "",
+                token: data.access_token || "",
+                email: email
+              };
+            });
+        }
+        function authSignOut(session) {
+          if (!session || !session.token) return;
+          authRequest("logout", null, session.token).catch(function () {});
+        }
+        function authRecover(email) {
+          return authRequest("recover", { email: email });
+        }
+        function validEmail(email) {
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+        function authErrorText(err) {
+          var msg = String((err && err.message) || "");
+          if (err && err.code === "already-registered") return msg;
+          if (/invalid login credentials/i.test(msg)) return "E-mail ou senha não conferem. Confira e tente de novo.";
+          if (/email not confirmed/i.test(msg)) return "Confirme seu e-mail primeiro: abra a mensagem que enviamos e toque no link.";
+          if (/password/i.test(msg) && /6|short|weak/i.test(msg)) return "A senha precisa ter pelo menos 6 letras ou números.";
+          if (/already registered|already exists/i.test(msg)) return "Este e-mail já tem cadastro. Entre com sua senha.";
+          if (/rate limit|too many/i.test(msg)) return "Muitas tentativas seguidas. Espere um pouquinho e tente de novo.";
+          return "Não foi possível agora. Confira sua internet e tente de novo.";
         }
 
         var seamstresses = [];
         var client = null;
+        var clientSession = null; // { uid, token, email } da cliente logada
+        var clientRowId = null; // id da linha em clientes
+        var seamstressSession = null; // { uid, token, email } da costureira logada
+        var mySeamstressRow = null; // linha dela em costureiras
+        var editCats = {};
+        var editPhotoData = "";
+        var editWorks = [];
         var loadingData = true;
         var loadFailed = false;
         var activeCategory = "";
@@ -1088,29 +1408,71 @@
           }
         });
 
-        /* ---------- Cadastro de cliente ---------- */
+        /* ---------- Cliente: cadastro, entrada e perfil ---------- */
         function renderClientStatus() {
           var box = $("clientStatus");
           var btn = $("openClientBtn");
+          var loginBtn = $("openClientLoginBtn");
           if (client) {
             box.innerHTML = "<strong>Olá, " + esc(firstName(client.name)) + "!</strong>" +
-              "<span>Cadastro feito · " + esc(client.city) + "</span>";
-            btn.textContent = "Editar meu cadastro";
+              "<span>" + (clientSession ? "Você está logada · " : "Cadastro feito · ") + esc(client.city) + "</span>";
+            btn.textContent = "Meu perfil e minhas avaliações";
+            loginBtn.hidden = !!clientSession;
+            loginBtn.textContent = "Já sou cliente, entrar";
           } else {
             box.innerHTML = "<strong>Você ainda não se cadastrou</strong>" +
-              "<span>Leva menos de um minuto: nome, WhatsApp e cidade.</span>";
+              "<span>Leva menos de um minuto: nome, WhatsApp, cidade, e-mail e senha.</span>";
             btn.textContent = "Fazer meu cadastro";
+            loginBtn.hidden = false;
+            loginBtn.textContent = "Já sou cliente, entrar";
+          }
+        }
+
+        function showClientMode(mode) {
+          $("clientForm").hidden = mode !== "signup";
+          $("clientLoginForm").hidden = mode !== "login";
+          $("clientProfile").hidden = mode !== "profile";
+          if (mode === "signup") {
+            $("clientTitle").textContent = "Cadastro de cliente";
+            $("clientSub").textContent = "Com o cadastro feito, você pede orçamento e avalia as costureiras.";
+          } else if (mode === "login") {
+            $("clientTitle").textContent = "Já sou cliente";
+            $("clientSub").textContent = "Entre com o e-mail e a senha do seu cadastro.";
+          } else {
+            $("clientTitle").textContent = "Meu perfil";
+            $("clientSub").textContent = clientSession
+              ? "Logada como " + clientSession.email + ". Edite seus dados e veja suas avaliações."
+              : "Edite seus dados e veja suas avaliações.";
           }
         }
 
         function openClientForm() {
-          if (client) {
-            $("cName").value = client.name;
-            $("cPhone").value = client.phone;
-            $("cCity").value = client.city;
+          ["clientError", "clientLoginError", "clientEditError"].forEach(function (id) {
+            $(id).classList.remove("show");
+          });
+          if (clientSession) {
+            fillClientEdit();
+            showClientMode("profile");
+            loadMyReviews();
+          } else if (client) {
+            fillClientEdit();
+            showClientMode("profile");
+            loadMyReviews();
+          } else {
+            showClientMode("signup");
           }
-          $("clientError").classList.remove("show");
           openOverlay("clientOverlay");
+        }
+        function openClientLogin() {
+          $("clientLoginError").classList.remove("show");
+          showClientMode("login");
+          openOverlay("clientOverlay");
+        }
+        function fillClientEdit() {
+          if (!client) return;
+          $("ceName").value = client.name || "";
+          $("cePhone").value = client.phone || "";
+          $("ceCity").value = client.city || "";
         }
 
         function requireClient(action) {
@@ -1125,50 +1487,227 @@
           if (action.type === "review") openReview(action.id);
         }
 
+        function afterClientReady(message) {
+          renderClientStatus();
+          closeOverlay($("clientOverlay"));
+          toast(message);
+          if (pendingAction) {
+            var action = pendingAction;
+            pendingAction = null;
+            setTimeout(function () { runAction(action); }, 250);
+          }
+        }
+
+        // Busca a linha da cliente logada; se ainda não existir, devolve null
+        // para ela completar o perfil (o vínculo é criado ao salvar).
+        function fetchClientRow(session) {
+          return sbSelect("clientes?select=*&user_id=eq." + encodeURIComponent(session.uid) + "&limit=1", session.token)
+            .then(function (rows) { return (rows && rows[0]) || null; })
+            .catch(function () { return null; });
+        }
+
         $("openClientBtn").addEventListener("click", openClientForm);
+        $("openClientLoginBtn").addEventListener("click", openClientLogin);
+        $("clientToLoginBtn").addEventListener("click", function () { showClientMode("login"); });
+        $("clientToSignupBtn").addEventListener("click", function () { showClientMode("signup"); });
+        $("clientForgotBtn").addEventListener("click", function () {
+          var email = $("clEmail").value.trim();
+          var err = $("clientLoginError");
+          if (!validEmail(email)) {
+            err.textContent = "Escreva seu e-mail acima para receber o link de nova senha.";
+            err.classList.add("show");
+            return;
+          }
+          err.classList.remove("show");
+          authRecover(email).then(function () {
+            toast("Enviamos um link para " + email + " para criar uma nova senha.");
+          }).catch(function () {
+            toast("Não foi possível enviar agora. Tente de novo em instantes.");
+          });
+        });
 
         $("clientForm").addEventListener("submit", function (e) {
           e.preventDefault();
           var name = $("cName").value.trim();
           var phone = $("cPhone").value.trim();
           var city = $("cCity").value.trim();
+          var email = $("cEmail").value.trim();
+          var password = $("cPassword").value;
           var err = $("clientError");
+          var msg = "";
+          if (!name) msg = "Escreva seu nome.";
+          else if (digits(phone).length < 10 || digits(phone).length > 11) msg = "Confira o WhatsApp: precisa ter DDD + número.";
+          else if (!city) msg = "Escreva sua cidade.";
+          else if (!validEmail(email)) msg = "Confira seu e-mail.";
+          else if (password.length < 6) msg = "A senha precisa ter pelo menos 6 letras ou números.";
+          if (msg) { err.textContent = msg; err.classList.add("show"); return; }
+          err.classList.remove("show");
+
+          var btn = $("clientSubmit");
+          btn.disabled = true;
+          btn.textContent = "Salvando…";
+          authSignUp(email, password).then(function (session) {
+            clientSession = session.token ? session : null;
+            return sbInsertOwned("clientes", { nome: name, whatsapp: phone, cidade: city }, session)
+              .then(function () { return session; });
+          }).then(function (session) {
+            client = { name: name, phone: phone, city: city };
+            if (session.token) {
+              fetchClientRow(session).then(function (row) { clientRowId = row ? row.id : null; });
+              afterClientReady("Cadastro feito, " + firstName(name) + "!");
+            } else {
+              afterClientReady("Cadastro feito! Confirme seu e-mail para entrar depois com sua senha.");
+            }
+          }).catch(function (error) {
+            err.textContent = authErrorText(error);
+            err.classList.add("show");
+          }).then(function () {
+            btn.disabled = false;
+            btn.textContent = "Salvar cadastro";
+          });
+        });
+
+        $("clientLoginForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var email = $("clEmail").value.trim();
+          var password = $("clPassword").value;
+          var err = $("clientLoginError");
+          if (!validEmail(email) || !password) {
+            err.textContent = "Escreva seu e-mail e sua senha.";
+            err.classList.add("show");
+            return;
+          }
+          err.classList.remove("show");
+          var btn = $("clientLoginSubmit");
+          btn.disabled = true;
+          btn.textContent = "Entrando…";
+          authSignIn(email, password).then(function (session) {
+            clientSession = session;
+            return fetchClientRow(session);
+          }).then(function (row) {
+            if (row) {
+              clientRowId = row.id;
+              client = { name: row.nome || "", phone: row.whatsapp || "", city: row.cidade || "" };
+              afterClientReady("Olá de novo, " + firstName(client.name) + "!");
+            } else {
+              clientRowId = null;
+              client = { name: "", phone: "", city: "" };
+              renderClientStatus();
+              fillClientEdit();
+              showClientMode("profile");
+              loadMyReviews();
+              toast("Complete seu perfil para terminar o cadastro.");
+            }
+          }).catch(function (error) {
+            err.textContent = authErrorText(error);
+            err.classList.add("show");
+          }).then(function () {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+          });
+        });
+
+        $("clientEditForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = $("ceName").value.trim();
+          var phone = $("cePhone").value.trim();
+          var city = $("ceCity").value.trim();
+          var err = $("clientEditError");
           var msg = "";
           if (!name) msg = "Escreva seu nome.";
           else if (digits(phone).length < 10 || digits(phone).length > 11) msg = "Confira o WhatsApp: precisa ter DDD + número.";
           else if (!city) msg = "Escreva sua cidade.";
           if (msg) { err.textContent = msg; err.classList.add("show"); return; }
           err.classList.remove("show");
-
-          function done() {
-            client = { name: name, phone: phone, city: city };
-            renderClientStatus();
-            closeOverlay($("clientOverlay"));
-            toast("Cadastro feito, " + firstName(name) + "!");
-            if (pendingAction) {
-              var action = pendingAction;
-              pendingAction = null;
-              setTimeout(function () { runAction(action); }, 250);
-            }
-          }
-
-          // Editar um cadastro já feito nesta visita não cria outro no banco.
-          if (client) { done(); return; }
-
-          var btn = $("clientSubmit");
+          var btn = $("clientEditSubmit");
           btn.disabled = true;
           btn.textContent = "Salvando…";
-          sbInsert("clientes", { nome: name, whatsapp: phone, cidade: city })
-            .then(done)
-            .catch(function () {
-              err.textContent = "Não foi possível salvar seu cadastro agora. Confira sua internet e tente de novo.";
-              err.classList.add("show");
-            })
-            .then(function () {
-              btn.disabled = false;
-              btn.textContent = "Salvar cadastro";
+          var row = { nome: name, whatsapp: phone, cidade: city };
+          var save;
+          if (clientSession && clientRowId) {
+            save = sbRequest("clientes?id=eq." + encodeURIComponent(clientRowId), {
+              method: "PATCH", body: row, token: clientSession.token, prefer: "return=representation"
+            }).then(function (rows) {
+              if (!rows || !rows.length) throw new Error("sem-permissao");
             });
+          } else if (clientSession) {
+            save = sbInsertOwned("clientes", row, clientSession).then(function () {
+              return fetchClientRow(clientSession);
+            }).then(function (saved) { clientRowId = saved ? saved.id : null; });
+          } else {
+            save = Promise.resolve();
+          }
+          save.then(function () {
+            client = { name: name, phone: phone, city: city };
+            renderClientStatus();
+            toast("Perfil atualizado!");
+          }).catch(function () {
+            err.textContent = "Não foi possível salvar agora. Confira sua internet e tente de novo.";
+            err.classList.add("show");
+          }).then(function () {
+            btn.disabled = false;
+            btn.textContent = "Salvar alterações";
+          });
         });
+
+        $("clientLogoutBtn").addEventListener("click", function () {
+          authSignOut(clientSession);
+          clientSession = null;
+          clientRowId = null;
+          client = null;
+          renderClientStatus();
+          closeOverlay($("clientOverlay"));
+          toast("Você saiu. Até logo!");
+        });
+
+        function myReviewHtml(r) {
+          var s = findSeamstress(r.costureira_id);
+          var who = s ? s.name : "Costureira";
+          var avg = (r.valor + r.qualidade + r.prazo) / 3;
+          var photo = safePhoto(r.foto)
+            ? '<img class="photo" src="' + esc(safePhoto(r.foto)) + '" alt="Foto da peça pronta" />' : "";
+          var mini = "Valor " + r.valor + " ★ · Qualidade " + r.qualidade + " ★ · Prazo " + r.prazo + " ★";
+          var when = fmtDate(r.criado_em ? new Date(r.criado_em).getTime() : 0);
+          if (when) mini += " · " + when;
+          return '<div class="review">' + photo + "<div>" +
+            '<div class="who">' + esc(who) + " " + starsHtml(avg) + "</div>" +
+            '<div class="mini">' + esc(mini) + "</div>" +
+            (r.comentario ? "<p>" + esc(r.comentario) + "</p>" : "") +
+            "</div></div>";
+        }
+
+        function loadMyReviews() {
+          var list = $("myReviewsList");
+          var empty = $("myReviewsEmpty");
+          if (!client || !client.name) {
+            list.innerHTML = "";
+            empty.hidden = false;
+            return;
+          }
+          empty.hidden = false;
+          empty.textContent = "Carregando suas avaliações…";
+          list.innerHTML = "";
+          var byName = function () {
+            return sbSelect("avaliacoes?select=*&cliente_nome=eq." +
+              encodeURIComponent(client.name) + "&order=criado_em.desc",
+              clientSession ? clientSession.token : undefined);
+          };
+          var query = clientSession
+            ? sbSelect("avaliacoes?select=*&user_id=eq." + encodeURIComponent(clientSession.uid) +
+                "&order=criado_em.desc", clientSession.token)
+                .then(function (rows) { return rows && rows.length ? rows : byName(); })
+                .catch(byName)
+            : byName();
+          query.then(function (rows) {
+            rows = rows || [];
+            list.innerHTML = rows.map(myReviewHtml).join("");
+            empty.hidden = rows.length > 0;
+            empty.textContent = "Você ainda não avaliou nenhuma costureira.";
+          }).catch(function () {
+            empty.hidden = false;
+            empty.textContent = "Não foi possível carregar suas avaliações agora.";
+          });
+        }
 
         /* ---------- Orçamento no WhatsApp ---------- */
         function findSeamstress(id) {
@@ -1279,7 +1818,7 @@
           var btn = $("reviewSubmit");
           btn.disabled = true;
           btn.textContent = "Publicando…";
-          sbInsert("avaliacoes", {
+          sbInsertOwned("avaliacoes", {
             costureira_id: s.id,
             cliente_nome: client.name,
             valor: reviewRatings.valor,
@@ -1287,7 +1826,7 @@
             prazo: reviewRatings.prazo,
             comentario: comment || null,
             foto: reviewPhotoData || null
-          }).then(function () {
+          }, clientSession).then(function () {
             s.reviews.unshift({
               clientName: client.name,
               valor: reviewRatings.valor,
@@ -1312,12 +1851,14 @@
 
         /* ---------- Cadastro de costureira ---------- */
         var pickedCats = {};
-        function renderSeamstressCats() {
-          $("seamstressCats").innerHTML = CATEGORIES.map(function (cat) {
+        function renderCatPicker(boxId, picked) {
+          $(boxId).innerHTML = CATEGORIES.map(function (cat) {
             return '<button type="button" class="chip" data-pick="' + esc(cat) + '" aria-pressed="' +
-              (pickedCats[cat] ? "true" : "false") + '">' + esc(cat) + "</button>";
+              (picked[cat] ? "true" : "false") + '">' + esc(cat) + "</button>";
           }).join("");
         }
+        function renderSeamstressCats() { renderCatPicker("seamstressCats", pickedCats); }
+        function renderEditCats() { renderCatPicker("editCats", editCats); }
         $("seamstressCats").addEventListener("click", function (e) {
           var btn = e.target.closest("button[data-pick]");
           if (!btn) return;
@@ -1325,6 +1866,19 @@
           pickedCats[cat] = !pickedCats[cat];
           renderSeamstressCats();
         });
+        $("editCats").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-pick]");
+          if (!btn) return;
+          var cat = btn.getAttribute("data-pick");
+          editCats[cat] = !editCats[cat];
+          renderEditCats();
+        });
+
+        function fotoFieldValue(photo, works) {
+          return works.length
+            ? JSON.stringify({ perfil: photo || "", trabalhos: works })
+            : (photo || null);
+        }
 
         $("seamstressForm").addEventListener("submit", function (e) {
           e.preventDefault();
@@ -1332,7 +1886,11 @@
           var phone = $("sPhone").value.trim();
           var city = $("sCity").value.trim();
           var neighborhood = $("sNeighborhood").value.trim();
+          var where = $("sWhere").value.trim();
+          var experience = $("sExperience").value.trim();
           var about = $("sAbout").value.trim();
+          var email = $("sEmail").value.trim();
+          var password = $("sPassword").value;
           var cats = CATEGORIES.filter(function (c) { return pickedCats[c]; });
           var err = $("seamstressError");
           var msg = "";
@@ -1341,6 +1899,8 @@
           else if (!city) msg = "Escreva sua cidade.";
           else if (!neighborhood) msg = "Escreva seu bairro.";
           else if (!cats.length) msg = "Marque pelo menos um tipo de costura que você faz.";
+          else if (!validEmail(email)) msg = "Confira seu e-mail: é com ele que você entra depois.";
+          else if (password.length < 6) msg = "A senha precisa ter pelo menos 6 letras ou números.";
           if (msg) { err.textContent = msg; err.classList.add("show"); return; }
           err.classList.remove("show");
 
@@ -1348,18 +1908,21 @@
           var btn = $("seamstressSubmit");
           btn.disabled = true;
           btn.textContent = "Enviando…";
-          sbInsert("costureiras", {
-            nome: name,
-            whatsapp: phone,
-            cidade: city,
-            bairro: neighborhood,
-            servicos: cats,
-            descricao: about || null,
-            foto: seamstressWorks.length
-              ? JSON.stringify({ perfil: seamstressPhotoData || "", trabalhos: seamstressWorks })
-              : (seamstressPhotoData || null),
-            aprovada: false
-          }).then(function () {
+          authSignUp(email, password).then(function (session) {
+            seamstressSession = session.token ? session : null;
+            return sbInsertOwned("costureiras", {
+              nome: name,
+              whatsapp: phone,
+              cidade: city,
+              bairro: neighborhood,
+              servicos: cats,
+              onde_costura: where || null,
+              experiencia: experience || null,
+              descricao: about || null,
+              foto: fotoFieldValue(seamstressPhotoData, seamstressWorks),
+              aprovada: false
+            }, session).then(function () { return session; });
+          }).then(function (session) {
             form.reset();
             pickedCats = {};
             seamstressPhotoData = "";
@@ -1371,11 +1934,15 @@
             form.hidden = true;
             $("seamstressSuccessText").textContent =
               "Obrigado, " + firstName(name) + "! Seu cadastro foi recebido e está aguardando aprovação. " +
-              "Assim que for aprovado, você aparece na busca e começa a receber pedidos de orçamento no seu WhatsApp.";
+              "Assim que for aprovado, você aparece na busca e começa a receber pedidos de orçamento no seu WhatsApp. " +
+              (session.token
+                ? "Para editar seu perfil, entre em “Já sou costureira” com seu e-mail e senha."
+                : "Confirme seu e-mail na mensagem que enviamos; depois entre em “Já sou costureira” com seu e-mail e senha para editar seu perfil.");
             $("seamstressSuccess").hidden = false;
+            renderSeamstressAuthSwitch();
             toast("Cadastro enviado! Aguardando aprovação.");
-          }).catch(function () {
-            err.textContent = "Não foi possível enviar seu cadastro agora. Confira sua internet e tente de novo.";
+          }).catch(function (error) {
+            err.textContent = authErrorText(error);
             err.classList.add("show");
           }).then(function () {
             btn.disabled = false;
@@ -1387,6 +1954,373 @@
           $("seamstressSuccess").hidden = true;
           $("seamstressForm").hidden = false;
         });
+        $("seamstressEnterBtn").addEventListener("click", function () {
+          openSeamstressArea();
+        });
+
+        /* ---------- Área da costureira: entrada e edição ---------- */
+        function renderSeamstressAuthSwitch() {
+          var box = $("seamstressAuthSwitch");
+          if (seamstressSession) {
+            box.innerHTML = "<strong>Você está logada</strong>" +
+              "<span>" + esc(seamstressSession.email) + "</span>" +
+              '<span class="spacer"></span>' +
+              '<button class="btn btn-plum" type="button" id="openSeamstressLoginBtn">Editar meu perfil</button>';
+          } else {
+            box.innerHTML = "<strong>Já sou costureira</strong>" +
+              "<span>Entre para editar seu perfil e fotos.</span>" +
+              '<span class="spacer"></span>' +
+              '<button class="btn btn-plum" type="button" id="openSeamstressLoginBtn">Entrar</button>';
+          }
+          $("openSeamstressLoginBtn").addEventListener("click", openSeamstressArea);
+        }
+
+        function fetchMySeamstressRow(session) {
+          return sbSelect("costureiras?select=*&user_id=eq." + encodeURIComponent(session.uid) + "&limit=1", session.token)
+            .then(function (rows) { return (rows && rows[0]) || null; })
+            .catch(function () { return null; });
+        }
+
+        function showSeamstressMode(mode) {
+          $("seamstressLoginForm").hidden = mode !== "login";
+          $("seamstressProfile").hidden = mode !== "profile";
+          if (mode === "login") {
+            $("seamstressLoginTitle").textContent = "Já sou costureira";
+            $("seamstressLoginSub").textContent = "Entre com o e-mail e a senha do seu cadastro para editar seu perfil.";
+          } else {
+            $("seamstressLoginTitle").textContent = "Meu perfil";
+            $("seamstressLoginSub").textContent = seamstressSession
+              ? "Logada como " + seamstressSession.email + "."
+              : "";
+          }
+        }
+
+        function fillSeamstressEdit(row) {
+          var foto = parseFoto(row ? row.foto : "");
+          $("eName").value = row ? (row.nome || "") : "";
+          $("ePhone").value = row ? (row.whatsapp || "") : "";
+          $("eCity").value = row ? (row.cidade || "") : "";
+          $("eNeighborhood").value = row ? (row.bairro || "") : "";
+          $("eWhere").value = row ? (row.onde_costura || "") : "";
+          $("eExperience").value = row ? (row.experiencia || "") : "";
+          $("eAbout").value = row ? (row.descricao || "") : "";
+          editCats = {};
+          (row && Array.isArray(row.servicos) ? row.servicos : []).forEach(function (c) {
+            editCats[c] = true;
+          });
+          renderEditCats();
+          editPhotoData = foto.photo;
+          editWorks = foto.works.slice(0, MAX_WORKS);
+          var img = $("ePhotoPreview");
+          if (editPhotoData) {
+            img.src = editPhotoData;
+            img.hidden = false;
+            $("ePhotoEmpty").hidden = true;
+          } else {
+            img.hidden = true;
+            $("ePhotoEmpty").hidden = false;
+          }
+          renderEditWorksPreview();
+          var banner = $("seamstressStatusBanner");
+          if (!row) {
+            banner.className = "status-banner waiting";
+            banner.innerHTML = "Complete seu cadastro" +
+              "<span>Não encontramos seu perfil ligado a este e-mail. Preencha e salve para criar; ele entra aguardando aprovação.</span>";
+          } else if (row.aprovada) {
+            banner.className = "status-banner approved";
+            banner.innerHTML = "Perfil aprovado" +
+              "<span>Você já aparece na busca e recebe pedidos de orçamento no seu WhatsApp.</span>";
+          } else {
+            banner.className = "status-banner waiting";
+            banner.innerHTML = "Aguardando aprovação" +
+              "<span>Seu perfil ainda não aparece na busca. Você já pode deixar tudo pronto editando aqui.</span>";
+          }
+        }
+
+        function openSeamstressArea() {
+          $("seamstressLoginError").classList.remove("show");
+          $("seamstressEditError").classList.remove("show");
+          if (seamstressSession) {
+            showSeamstressMode("profile");
+            openOverlay("seamstressOverlay");
+            fetchMySeamstressRow(seamstressSession).then(function (row) {
+              mySeamstressRow = row;
+              fillSeamstressEdit(row);
+              loadMyClients();
+            });
+          } else {
+            showSeamstressMode("login");
+            openOverlay("seamstressOverlay");
+          }
+        }
+
+        $("openSeamstressLoginBtn").addEventListener("click", openSeamstressArea);
+        $("seamstressForgotBtn").addEventListener("click", function () {
+          var email = $("slEmail").value.trim();
+          var err = $("seamstressLoginError");
+          if (!validEmail(email)) {
+            err.textContent = "Escreva seu e-mail acima para receber o link de nova senha.";
+            err.classList.add("show");
+            return;
+          }
+          err.classList.remove("show");
+          authRecover(email).then(function () {
+            toast("Enviamos um link para " + email + " para criar uma nova senha.");
+          }).catch(function () {
+            toast("Não foi possível enviar agora. Tente de novo em instantes.");
+          });
+        });
+
+        $("seamstressLoginForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var email = $("slEmail").value.trim();
+          var password = $("slPassword").value;
+          var err = $("seamstressLoginError");
+          if (!validEmail(email) || !password) {
+            err.textContent = "Escreva seu e-mail e sua senha.";
+            err.classList.add("show");
+            return;
+          }
+          err.classList.remove("show");
+          var btn = $("seamstressLoginSubmit");
+          btn.disabled = true;
+          btn.textContent = "Entrando…";
+          authSignIn(email, password).then(function (session) {
+            seamstressSession = session;
+            return fetchMySeamstressRow(session);
+          }).then(function (row) {
+            mySeamstressRow = row;
+            renderSeamstressAuthSwitch();
+            fillSeamstressEdit(row);
+            showSeamstressMode("profile");
+            loadMyClients();
+            toast(row ? "Olá, " + firstName(row.nome) + "!" : "Complete seu perfil para terminar o cadastro.");
+          }).catch(function (error) {
+            seamstressSession = null;
+            err.textContent = authErrorText(error);
+            err.classList.add("show");
+          }).then(function () {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+          });
+        });
+
+        $("seamstressEditForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (!seamstressSession) return;
+          var name = $("eName").value.trim();
+          var phone = $("ePhone").value.trim();
+          var city = $("eCity").value.trim();
+          var neighborhood = $("eNeighborhood").value.trim();
+          var where = $("eWhere").value.trim();
+          var experience = $("eExperience").value.trim();
+          var about = $("eAbout").value.trim();
+          var cats = CATEGORIES.filter(function (c) { return editCats[c]; });
+          var err = $("seamstressEditError");
+          var msg = "";
+          if (!name) msg = "Escreva seu nome.";
+          else if (digits(phone).length < 10 || digits(phone).length > 11) msg = "Confira o WhatsApp: precisa ter DDD + número.";
+          else if (!city) msg = "Escreva sua cidade.";
+          else if (!neighborhood) msg = "Escreva seu bairro.";
+          else if (!cats.length) msg = "Marque pelo menos um tipo de costura que você faz.";
+          if (msg) { err.textContent = msg; err.classList.add("show"); return; }
+          err.classList.remove("show");
+
+          var row = {
+            nome: name,
+            whatsapp: phone,
+            cidade: city,
+            bairro: neighborhood,
+            servicos: cats,
+            onde_costura: where || null,
+            experiencia: experience || null,
+            descricao: about || null,
+            foto: fotoFieldValue(editPhotoData, editWorks)
+          };
+          var btn = $("seamstressEditSubmit");
+          btn.disabled = true;
+          btn.textContent = "Salvando…";
+          var save;
+          if (mySeamstressRow && mySeamstressRow.id) {
+            // Nunca mexer em "aprovada"/"destaque" por aqui: aprovação é da conferência.
+            save = sbRequest("costureiras?id=eq." + encodeURIComponent(mySeamstressRow.id), {
+              method: "PATCH", body: row, token: seamstressSession.token, prefer: "return=representation"
+            }).then(function (rows) {
+              if (!rows || !rows.length) throw new Error("sem-permissao");
+              mySeamstressRow = rows[0];
+            });
+          } else {
+            row.aprovada = false;
+            save = sbInsertOwned("costureiras", row, seamstressSession).then(function () {
+              return fetchMySeamstressRow(seamstressSession);
+            }).then(function (saved) { mySeamstressRow = saved; });
+          }
+          save.then(function () {
+            fillSeamstressEdit(mySeamstressRow);
+            loadData();
+            toast("Perfil atualizado!");
+          }).catch(function () {
+            err.textContent = "Não foi possível salvar agora. Confira sua internet e tente de novo.";
+            err.classList.add("show");
+          }).then(function () {
+            btn.disabled = false;
+            btn.textContent = "Salvar alterações";
+          });
+        });
+
+        $("seamstressLogoutBtn").addEventListener("click", function () {
+          authSignOut(seamstressSession);
+          seamstressSession = null;
+          mySeamstressRow = null;
+          renderSeamstressAuthSwitch();
+          closeOverlay($("seamstressOverlay"));
+          toast("Você saiu. Até logo!");
+        });
+
+        $("ePhoto").addEventListener("change", function () {
+          readPhoto(this, 512, function (data) {
+            editPhotoData = data;
+            var img = $("ePhotoPreview");
+            img.src = data;
+            img.hidden = false;
+            $("ePhotoEmpty").hidden = true;
+          });
+        });
+
+        /* ---------- Clientes que avaliaram a costureira ---------- */
+        // Só aparece dentro da área logada dela. O WhatsApp da cliente nunca
+        // vai para a busca pública: aqui ele só é buscado para a costureira
+        // que recebeu a avaliação, e só se o cadastro da cliente tiver esse dado.
+        var myClientReviews = [];
+        var myClientProfiles = {}; // chave: user_id ou nome -> { nome, cidade, whatsapp }
+        function clientKey(r) { return r.user_id || ("nome:" + (r.cliente_nome || "")); }
+
+        function loadMyClients() {
+          var list = $("myClientsList");
+          var empty = $("myClientsEmpty");
+          $("clientProfileView").hidden = true;
+          list.hidden = false;
+          if (!mySeamstressRow || !mySeamstressRow.id) {
+            myClientReviews = [];
+            list.innerHTML = "";
+            empty.hidden = false;
+            empty.textContent = "Nenhuma cliente te avaliou ainda. Quando avaliarem, elas aparecem aqui.";
+            return;
+          }
+          empty.hidden = false;
+          empty.textContent = "Carregando suas clientes…";
+          list.innerHTML = "";
+          sbSelect("avaliacoes?select=*&costureira_id=eq." + encodeURIComponent(mySeamstressRow.id) +
+            "&order=criado_em.desc", seamstressSession ? seamstressSession.token : undefined)
+            .then(function (rows) {
+              myClientReviews = rows || [];
+              return fetchClientProfiles(myClientReviews);
+            })
+            .then(function () {
+              renderMyClients();
+            })
+            .catch(function () {
+              empty.hidden = false;
+              empty.textContent = "Não foi possível carregar suas clientes agora.";
+            });
+        }
+
+        function fetchClientProfiles(reviews) {
+          myClientProfiles = {};
+          var ids = [];
+          reviews.forEach(function (r) {
+            if (r.user_id && ids.indexOf(r.user_id) === -1) ids.push(r.user_id);
+          });
+          if (!ids.length || !seamstressSession) return Promise.resolve();
+          var query = "clientes?select=nome,cidade,whatsapp,user_id&user_id=in.(" +
+            ids.map(encodeURIComponent).join(",") + ")";
+          return sbSelect(query, seamstressSession.token).then(function (rows) {
+            (rows || []).forEach(function (c) {
+              if (c.user_id) myClientProfiles[c.user_id] = c;
+            });
+          }).catch(function () { /* sem permissão de leitura: mostra só nome e avaliação */ });
+        }
+
+        function renderMyClients() {
+          var list = $("myClientsList");
+          var empty = $("myClientsEmpty");
+          empty.hidden = myClientReviews.length > 0;
+          empty.textContent = "Nenhuma cliente te avaliou ainda. Quando avaliarem, elas aparecem aqui.";
+          list.innerHTML = myClientReviews.map(function (r, i) {
+            var profile = myClientProfiles[clientKey(r)] || {};
+            var avg = (r.valor + r.qualidade + r.prazo) / 3;
+            var meta = [profile.cidade || "", fmtDate(r.criado_em ? new Date(r.criado_em).getTime() : 0)]
+              .filter(Boolean).join(" · ");
+            var photo = safePhoto(r.foto)
+              ? '<img class="photo" src="' + esc(safePhoto(r.foto)) + '" alt="Foto da peça pronta" />' : "";
+            return '<div class="review">' + photo + "<div>" +
+              '<button type="button" class="btn-link" data-client-review="' + i + '" style="padding:0; min-height:0;">' +
+                esc(r.cliente_nome || "Cliente") + "</button> " + starsHtml(avg) +
+              (meta ? '<div class="mini">' + esc(meta) + "</div>" : "") +
+              '<div class="mini">Valor ' + r.valor + " ★ · Qualidade " + r.qualidade + " ★ · Prazo " + r.prazo + " ★</div>" +
+              (r.comentario ? "<p>" + esc(r.comentario) + "</p>" : "") +
+              "</div></div>";
+          }).join("");
+        }
+
+        $("myClientsList").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-client-review]");
+          if (!btn) return;
+          var review = myClientReviews[parseInt(btn.getAttribute("data-client-review"), 10)];
+          if (review) openClientProfile(review);
+        });
+        $("clientProfileBackBtn").addEventListener("click", function () {
+          $("clientProfileView").hidden = true;
+          $("myClientsList").hidden = false;
+          $("myClientsEmpty").hidden = myClientReviews.length > 0;
+        });
+
+        function openClientProfile(review) {
+          var profile = myClientProfiles[clientKey(review)] || {};
+          var name = profile.nome || review.cliente_nome || "Cliente";
+          $("myClientsList").hidden = true;
+          $("myClientsEmpty").hidden = true;
+          $("clientProfileView").hidden = false;
+          $("clientProfileName").textContent = name;
+          $("clientProfileMeta").textContent = profile.cidade ? "Cidade: " + profile.cidade : "";
+          var whatsWrap = $("clientProfileWhatsWrap");
+          if (profile.whatsapp && digits(profile.whatsapp).length >= 10) {
+            var phone = digits(profile.whatsapp);
+            if (phone.length <= 11) phone = "55" + phone;
+            $("clientProfileWhats").href = "https://wa.me/" + phone + "?text=" +
+              encodeURIComponent("Olá, " + firstName(name) + "! Aqui é " +
+                (mySeamstressRow ? firstName(mySeamstressRow.nome) : "sua costureira") +
+                ", do Minha Costureira. Obrigado pela sua avaliação!");
+            whatsWrap.hidden = false;
+          } else {
+            whatsWrap.hidden = true;
+          }
+          var list = $("clientProfileReviews");
+          var empty = $("clientProfileReviewsEmpty");
+          list.innerHTML = "";
+          empty.hidden = false;
+          empty.textContent = "Carregando avaliações…";
+          var byName = function () {
+            return sbSelect("avaliacoes?select=*&cliente_nome=eq." +
+              encodeURIComponent(review.cliente_nome || "") + "&order=criado_em.desc",
+              seamstressSession ? seamstressSession.token : undefined);
+          };
+          var query = review.user_id
+            ? sbSelect("avaliacoes?select=*&user_id=eq." + encodeURIComponent(review.user_id) +
+                "&order=criado_em.desc", seamstressSession ? seamstressSession.token : undefined)
+                .then(function (rows) { return rows && rows.length ? rows : byName(); })
+                .catch(byName)
+            : byName();
+          query.then(function (rows) {
+            rows = rows || [];
+            list.innerHTML = rows.map(myReviewHtml).join("");
+            empty.hidden = rows.length > 0;
+            empty.textContent = "Nenhuma avaliação encontrada desta cliente.";
+          }).catch(function () {
+            empty.hidden = false;
+            empty.textContent = "Não foi possível carregar as avaliações desta cliente agora.";
+          });
+        }
 
         /* ---------- Fotos ---------- */
         // Reduz a foto antes de salvar, para o banco não ficar pesado.
@@ -1430,37 +2364,44 @@
             $("sPhotoEmpty").hidden = true;
           });
         });
-        function renderWorksPreview() {
-          $("sWorksPreview").innerHTML = seamstressWorks.map(function (w, i) {
+        function renderWorksInto(previewId, countId, works) {
+          $(previewId).innerHTML = works.map(function (w, i) {
             return '<span class="work-thumb"><img src="' + esc(w) + '" alt="Foto de trabalho ' + (i + 1) + '" />' +
               '<button type="button" data-remove-work="' + i + '" aria-label="Remover foto ' + (i + 1) + '">✕</button></span>';
           }).join("");
-          $("sWorksCount").textContent = seamstressWorks.length
-            ? seamstressWorks.length + (seamstressWorks.length === 1 ? " foto adicionada" : " fotos adicionadas") +
+          $(countId).textContent = works.length
+            ? works.length + (works.length === 1 ? " foto adicionada" : " fotos adicionadas") +
               " de " + MAX_WORKS
             : "Nenhuma foto ainda";
         }
-        $("sWorksPreview").addEventListener("click", function (e) {
-          var btn = e.target.closest("button[data-remove-work]");
-          if (!btn) return;
-          seamstressWorks.splice(parseInt(btn.getAttribute("data-remove-work"), 10), 1);
-          renderWorksPreview();
-        });
-        $("sWorks").addEventListener("change", function () {
-          var files = Array.prototype.slice.call(this.files || []);
-          this.value = "";
-          var room = MAX_WORKS - seamstressWorks.length;
-          if (room <= 0) { toast("Você já adicionou " + MAX_WORKS + " fotos."); return; }
-          if (files.length > room) toast("Só cabem mais " + room + (room === 1 ? " foto" : " fotos") + " (máximo de " + MAX_WORKS + ").");
-          files.slice(0, room).forEach(function (file) {
-            readPhotoFile(file, 800, function (data) {
-              if (seamstressWorks.length < MAX_WORKS) {
-                seamstressWorks.push(data);
-                renderWorksPreview();
-              }
+        function renderWorksPreview() { renderWorksInto("sWorksPreview", "sWorksCount", seamstressWorks); }
+        function renderEditWorksPreview() { renderWorksInto("eWorksPreview", "eWorksCount", editWorks); }
+        function bindWorks(previewId, inputId, getWorks, render) {
+          $(previewId).addEventListener("click", function (e) {
+            var btn = e.target.closest("button[data-remove-work]");
+            if (!btn) return;
+            getWorks().splice(parseInt(btn.getAttribute("data-remove-work"), 10), 1);
+            render();
+          });
+          $(inputId).addEventListener("change", function () {
+            var works = getWorks();
+            var files = Array.prototype.slice.call(this.files || []);
+            this.value = "";
+            var room = MAX_WORKS - works.length;
+            if (room <= 0) { toast("Você já adicionou " + MAX_WORKS + " fotos."); return; }
+            if (files.length > room) toast("Só cabem mais " + room + (room === 1 ? " foto" : " fotos") + " (máximo de " + MAX_WORKS + ").");
+            files.slice(0, room).forEach(function (file) {
+              readPhotoFile(file, 800, function (data) {
+                if (works.length < MAX_WORKS) {
+                  works.push(data);
+                  render();
+                }
+              });
             });
           });
-        });
+        }
+        bindWorks("sWorksPreview", "sWorks", function () { return seamstressWorks; }, renderWorksPreview);
+        bindWorks("eWorksPreview", "eWorks", function () { return editWorks; }, renderEditWorksPreview);
 
         /* ---------- Lightbox do portfólio ---------- */
         function renderLightbox() {
@@ -1518,6 +2459,8 @@
         }
         maskPhone($("sPhone"));
         maskPhone($("cPhone"));
+        maskPhone($("ePhone"));
+        maskPhone($("cePhone"));
 
         /* ---------- Eventos gerais ---------- */
         $("categoryChips").addEventListener("click", function (e) {
