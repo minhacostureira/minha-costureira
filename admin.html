@@ -296,6 +296,14 @@
   }
   function waiting(){ return seamstresses.filter(function(s){ return !s.aprovada; }); }
   function approved(){ return seamstresses.filter(function(s){ return !!s.aprovada; }); }
+  function isClick(c){ return c && (c.nome === "__clique_whatsapp__" || String(c.email||"").indexOf("clique:") === 0); }
+  function realClients(){ return clients.filter(function(c){ return !isClick(c); }); }
+  function clickCount(id){
+    return clients.filter(function(c){
+      return isClick(c) && (String(c.whatsapp||"") === String(id) || String(c.email||"") === "clique:" + id);
+    }).length;
+  }
+  function totalClicks(){ return clients.filter(isClick).length; }
   function seamstressCard(s){
     var foto = parseFoto(s.foto);
     var perfil = safeImg(foto.perfil);
@@ -319,6 +327,7 @@
     if (s.onde_costura) meta += '<p class="meta"><b>Onde costura:</b> ' + esc(s.onde_costura) + '</p>';
     if (s.experiencia) meta += '<p class="meta"><b>Experiência:</b> ' + esc(s.experiencia) + '</p>';
     if (s.whatsapp) meta += '<p class="meta"><b>WhatsApp:</b> ' + esc(fmtPhone(s.whatsapp)) + '</p>';
+    if (s.aprovada) meta += '<p class="meta"><b>Orçamentos pedidos (cliques no WhatsApp):</b> ' + clickCount(s.id) + '</p>';
     var wa = whatsLink(s.whatsapp, s.nome);
     var actions = "";
     if (!s.aprovada) {
@@ -357,7 +366,7 @@
   function render(){
     $("countWait").textContent = waiting().length;
     $("countOk").textContent = approved().length;
-    $("countClients").textContent = clients.length;
+    $("countClients").textContent = realClients().length;
     $("tabWait").setAttribute("aria-selected", currentTab === "wait" ? "true" : "false");
     $("tabOk").setAttribute("aria-selected", currentTab === "ok" ? "true" : "false");
     $("tabClients").setAttribute("aria-selected", currentTab === "clients" ? "true" : "false");
@@ -367,11 +376,13 @@
       html = list.length ? list.map(seamstressCard).join("")
         : '<div class="empty"><span class="big">🎉</span><h3>Nenhum cadastro aguardando</h3><p>Quando uma costureira se cadastrar, ela aparece aqui para você aceitar.</p></div>';
     } else if (currentTab === "ok") {
-      var list2 = approved().slice().sort(function(a,b){ return (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0); });
-      html = list2.length ? list2.map(seamstressCard).join("")
+      var list2 = approved().slice().sort(function(a,b){ return clickCount(b.id) - clickCount(a.id) || (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0); });
+      var summary = '<div class="empty"><span class="big">💬</span><h3>' + totalClicks() + ' orçamento(s) pedido(s) pelo WhatsApp</h3><p>Cliques de clientes no botão de orçamento, por costureira abaixo.</p></div>';
+      html = list2.length ? summary + list2.map(seamstressCard).join("")
         : '<div class="empty"><span class="big">🧵</span><h3>Nenhuma costureira aprovada ainda</h3><p>Aceite um cadastro na aba Aguardando e ela aparece aqui.</p></div>';
     } else {
-      html = clients.length ? clients.map(clientCard).join("")
+      var rc = realClients();
+      html = rc.length ? rc.map(clientCard).join("")
         : '<div class="empty"><span class="big">👥</span><h3>Nenhum cliente cadastrado ainda</h3><p>Os clientes que se cadastrarem no aplicativo aparecem aqui.</p></div>';
     }
     $("list").innerHTML = html;

@@ -2017,6 +2017,19 @@
           refreshQuote();
           openOverlay("quoteOverlay");
         }
+        // Contador de interações: registra o clique de orçamento no
+        // WhatsApp como linha técnica em clientes (nome marcador),
+        // sem aparecer como cliente no admin. Fire-and-forget.
+        function registrarCliqueWhatsApp() {
+          var s = findSeamstress(quoteTargetId);
+          if (!s) return;
+          var row = { nome: "__clique_whatsapp__", whatsapp: String(s.id), cidade: s.city || "", email: "clique:" + s.id };
+          sbInsert("clientes", row).catch(function () {
+            delete row.email;
+            sbInsert("clientes", row).catch(function () {});
+          });
+        }
+        $("quoteSend").addEventListener("click", registrarCliqueWhatsApp);
         $("quoteService").addEventListener("change", refreshQuote);
         $("quoteDetail").addEventListener("input", refreshQuote);
 
