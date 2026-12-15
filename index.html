@@ -150,6 +150,13 @@
         font-weight: 700; min-height: 2.5rem;
       }
       .geo-btn:disabled { opacity: 0.6; }
+      .nearby-cities { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+      .nearby-cities .nearby-label { font-size: 0.85rem; font-weight: 700; width: 100%; }
+      .nearby-cities button {
+        background: var(--chip-bg); color: var(--ink); border: 1.5px solid var(--line);
+        border-radius: 999px; padding: 0.4rem 0.8rem; font-weight: 700; min-height: 2.3rem;
+      }
+      .nearby-cities button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
       .geo-status { margin: 0; font-size: 0.85rem; color: var(--muted); }
       .geo-status:empty { display: none; }
       .input-wrap { position: relative; }
@@ -1686,8 +1693,109 @@
         /* ---------- Localização automática ----------
            Botão "Usar minha localização": pede a posição ao navegador e
            descobre a cidade (geocodificação reversa), preenchendo o campo
-           já padronizado. Digitar manualmente continua funcionando; se a
-           pessoa não autorizar ou der erro, nada é apagado do campo. */
+           já padronizado. Depois mostra as cidades conhecidas mais perto
+           da pessoa (botões), para ela tocar na dela — ex.: quem está em
+           Januária vê Januária e as vizinhas, sem precisar digitar nem
+           rolar a lista inteira. Digitar manualmente continua funcionando;
+           se a pessoa não autorizar ou der erro, nada é apagado do campo. */
+        var CITY_COORDS = {
+          "Montes Claros": [-16.734, -43.862], "Januária": [-15.483, -44.363],
+          "Janaúba": [-15.272, -43.304], "Salinas": [-16.171, -42.291],
+          "Bocaiuva": [-17.141, -43.814], "Pirapora": [-17.347, -44.924],
+          "Brasília de Minas": [-16.206, -44.423], "São Francisco": [-15.952, -44.862],
+          "Jaíba": [-15.337, -43.678], "Manga": [-14.756, -43.934],
+          "Porteirinha": [-15.800, -43.293], "Espinosa": [-14.898, -42.816],
+          "Monte Azul": [-15.153, -42.887], "Taiobeiras": [-15.810, -42.227],
+          "Rio Pardo de Minas": [-15.618, -42.527], "São João do Paraíso": [-15.315, -42.252],
+          "Grão Mogol": [-16.560, -42.897], "Francisco Sá": [-16.478, -43.490],
+          "Capitão Enéas": [-16.310, -43.707], "Mirabela": [-16.259, -43.768],
+          "Coração de Jesus": [-16.688, -44.366], "Jequitaí": [-17.233, -43.942],
+          "Claro dos Poções": [-17.081, -43.970], "Engenheiro Navarro": [-17.289, -43.946],
+          "Joaquim Felício": [-17.760, -44.172], "Buenópolis": [-17.867, -44.178],
+          "Augusto de Lima": [-18.108, -44.263], "Corinto": [-18.386, -44.457],
+          "Curvelo": [-18.755, -44.420], "Diamantina": [-18.241, -43.600],
+          "Buritizeiro": [-17.350, -44.961], "Lassance": [-17.885, -44.578],
+          "Várzea da Palma": [-17.598, -44.821], "Pedra Azul": [-16.003, -41.272],
+          "Araçuaí": [-16.851, -42.172], "Almenara": [-16.180, -40.703],
+          "Jequitinhonha": [-16.433, -41.101], "Itaobim": [-16.560, -41.504],
+          "Medina": [-16.221, -41.484], "Águas Formosas": [-17.111, -40.932],
+          "Teófilo Otoni": [-17.857, -41.505], "Nanuque": [-17.839, -40.352],
+          "Carlos Chagas": [-17.704, -40.764], "Governador Valadares": [-18.851, -41.949],
+          "Vitória da Conquista": [-14.862, -40.839], "Itapetinga": [-15.248, -40.251],
+          "Barra do Choça": [-14.883, -40.572], "Iguaí": [-14.752, -41.102],
+          "Poções": [-14.550, -40.362], "Itambé": [-15.244, -40.620],
+          "Macarani": [-15.567, -40.419], "Maiquinique": [-15.620, -40.268],
+          "Caatiba": [-14.976, -41.152], "Firmino Alves": [-14.984, -40.392],
+          "Ibicuí": [-15.134, -39.987], "Itororó": [-14.879, -39.816],
+          "Potiraguá": [-15.614, -39.894], "Itajuípe": [-14.688, -39.372],
+          "Coaraci": [-14.640, -39.556], "Ibicaraí": [-14.866, -39.591],
+          "Uruçuca": [-14.758, -39.286], "Una": [-15.294, -39.075],
+          "Canavieiras": [-15.680, -38.949], "Itabuna": [-14.789, -39.280],
+          "Ilhéus": [-14.798, -39.029], "Jequié": [-13.858, -40.084],
+          "Teixeira de Freitas": [-17.536, -39.742], "Eunápolis": [-16.379, -39.582],
+          "Porto Seguro": [-16.444, -39.064], "Santa Cruz Cabrália": [-16.288, -38.980],
+          "Belmonte": [-15.863, -38.880], "Prado": [-17.341, -39.221],
+          "Alcobaça": [-17.520, -39.197], "Caravelas": [-17.734, -39.266],
+          "Medeiros Neto": [-17.373, -40.220], "Mucuri": [-18.054, -39.554],
+          "Nova Viçosa": [-17.894, -39.373], "Itanhém": [-17.167, -40.329],
+          "Itamaraju": [-17.036, -39.527], "Salvador": [-12.972, -38.501],
+          "Feira de Santana": [-12.266, -38.966], "Morro do Chapéu": [-11.551, -41.155],
+          "Jacobina": [-11.180, -40.519], "Irecê": [-11.304, -41.854],
+          "Seabra": [-12.418, -41.774], "Itaberaba": [-12.526, -40.307],
+          "Santo Antônio de Jesus": [-12.969, -39.213], "Valença": [-13.370, -39.073],
+          "Cruz das Almas": [-12.670, -39.100], "Serrinha": [-11.658, -39.000],
+          "Senhor do Bonfim": [-10.462, -40.189], "Campo Formoso": [-10.510, -40.322],
+          "Juazeiro": [-9.414, -40.503], "Belo Horizonte": [-19.920, -43.938],
+          "Sete Lagoas": [-19.467, -44.246]
+        };
+        function distanceKm(lat1, lon1, lat2, lon2) {
+          var r = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+          var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+          return 2 * r * Math.asin(Math.sqrt(a));
+        }
+        // Cidades conhecidas até 150 km da pessoa, da mais perto para a mais longe.
+        function nearbyCities(lat, lon) {
+          return Object.keys(CITY_COORDS).map(function (name) {
+            var c = CITY_COORDS[name];
+            return { name: name, km: distanceKm(lat, lon, c[0], c[1]) };
+          }).filter(function (x) { return x.km <= 150; })
+            .sort(function (a, b) { return a.km - b.km; }).slice(0, 8);
+        }
+        function showNearbyCities(input, lat, lon) {
+          if (!input) return;
+          var wrap = $(input.id + "Nearby");
+          if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.className = "nearby-cities";
+            wrap.id = input.id + "Nearby";
+            var statusEl = $(input.id + "GeoStatus");
+            if (statusEl && statusEl.parentNode) statusEl.parentNode.insertBefore(wrap, statusEl.nextSibling);
+            else if (input.parentNode) input.parentNode.insertBefore(wrap, input.nextSibling);
+          }
+          wrap.innerHTML = "";
+          var near = nearbyCities(lat, lon);
+          if (!near.length) return;
+          var label = document.createElement("span");
+          label.className = "nearby-label";
+          label.textContent = "Perto de você — toque na sua cidade:";
+          wrap.appendChild(label);
+          near.forEach(function (item) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.textContent = item.name + (item.km >= 1 ? " · " + Math.round(item.km) + " km" : "");
+            b.setAttribute("aria-pressed", cityKey(input.value) === cityKey(item.name) ? "true" : "false");
+            b.addEventListener("click", function () {
+              input.value = item.name;
+              Array.prototype.forEach.call(wrap.querySelectorAll("button"), function (x) {
+                x.setAttribute("aria-pressed", x === b ? "true" : "false");
+              });
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+            wrap.appendChild(b);
+          });
+        }
         function reverseGeocodeCity(lat, lon) {
           var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
             encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) +
@@ -1729,10 +1837,12 @@
             navigator.geolocation.getCurrentPosition(function (pos) {
               reverseGeocodeCity(pos.coords.latitude, pos.coords.longitude).then(function (city) {
                 input.value = canonicalCity(city);
-                if (status) status.textContent = "Cidade preenchida: " + input.value + ". Confira se está certa; pode corrigir digitando.";
+                showNearbyCities(input, pos.coords.latitude, pos.coords.longitude);
+                if (status) status.textContent = "Cidade preenchida: " + input.value + ". Confira se está certa; pode corrigir digitando ou tocando numa cidade perto de você.";
                 input.dispatchEvent(new Event("input", { bubbles: true }));
               }).catch(function () {
-                if (status) status.textContent = "Não consegui descobrir a cidade. Digite sua cidade.";
+                showNearbyCities(input, pos.coords.latitude, pos.coords.longitude);
+                if (status) status.textContent = "Não consegui descobrir a cidade sozinho. Toque numa cidade perto de você ou digite.";
               }).then(function () { btn.disabled = false; });
             }, function () {
               btn.disabled = false;
