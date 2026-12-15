@@ -1594,7 +1594,11 @@
           return Array.prototype.map.call(dl.options, function (o) { return o.value; });
         }
         function cityKey(s) {
-          return normalize(s).replace(/\s*[-/,]\s*(ba|mg|bahia|minas gerais)$/, "")
+          // "Iguaí / Vitória da Conquista" vale pela primeira cidade;
+          // "Vitória da Conquista Bahia" e "... - BA" perdem o estado.
+          var first = String(s || "").split("/")[0];
+          return normalize(first)
+            .replace(/\s*[-, ]\s*(ba|mg|bahia|minas gerais)$/, "")
             .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
         }
         function editDistance(a, b) {
@@ -1637,13 +1641,16 @@
         function canonicalCity(value) {
           var raw = String(value || "").trim().replace(/\s+/g, " ");
           if (!raw) return "";
+          // Cidade escrita com outra depois da barra ("Iguaí / Vitória
+          // da Conquista") fica só com a primeira, onde ela mora.
+          raw = raw.split("/")[0].trim();
           var key = cityKey(raw);
           if (CITY_ALIASES[key]) return CITY_ALIASES[key];
           var exact = cityList().filter(function (c) { return cityKey(c) === key; })[0];
           if (exact) return exact;
           var near = suggestCity(raw);
           if (near) return near;
-          return titleCity(raw.replace(/\s*[-/,]\s*(BA|MG)$/i, ""));
+          return titleCity(raw.replace(/\s*[-, ]\s*(BA|MG|Bahia|Minas Gerais)$/i, ""));
         }
         // Lê o campo, padroniza e devolve a forma que vai para o banco.
         function canonicalCityInput(input) {
