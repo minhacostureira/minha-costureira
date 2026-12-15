@@ -1158,7 +1158,154 @@
             });
           });
         }
-        // Cria a conta. Devolve { uid, token } — token pode vir vazio se o
+        // Sessão persistente (equivalente ao persistSession do cliente
+        // Supabase): este site fala com o Supabase por REST, sem a
+        // biblioteca, então guardamos a sessão no localStorage e a
+        // restauramos ao abrir a página. Sem isso, ao recarregar a
+        // pessoa caía no formulário vazio e achava que o cadastro
+        // não tinha sido salvo.
+        var AUTH_STORAGE_KEY = "minha-costureira-auth-session-v1";
+        var authStateListeners = [];
+        var authRefreshTimer = null;
+        function sessionFromAuthData(data, email) {
+          data = data || {};
+          var user = data.user || {};
+          return {
+            uid: user.id || data.id || "",
+            token: data.access_token || "",
+            refreshToken: data.refresh_token || "",
+            email: user.email || email || "",
+            expiresAt: data.expires_at ? data.expires_at * 1000
+              : (data.expires_in ? Date.now() + data.expires_in * 1000 : 0)
+          };
+        }
+        function notifyAuthState(event, session) {
+          authStateListeners.slice().forEach(function (cb) {
+            try { cb(event, session); } catch (e) { /* ouvinte quebrado não trava o login */ }
+          });
+        }
+        // Equivalente ao onAuthStateChange do cliente Supabase.
+        function onAuthStateChange(callback) {
+          authStateListeners.push(callback);
+          return function () {
+            authStateListeners = authStateListeners.filter(function (cb) { return cb !== callback; });
+          };
+        }
+        function persistSession(session, role) {
+          if (!session || !session.token || !session.uid) return session;
+          if (role) session.role = role;
+          try {
+            window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+          } catch (e) { /* navegador sem storage: segue só nesta visita */ }
+          scheduleAuthRefresh(session);
+          notifyAuthState("SIGNED_IN", session);
+          return session;
+        }
+        function clearPersistedSession() {
+          try { window.localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
+          if (authRefreshTimer) { clearTimeout(authRefreshTimer); authRefreshTimer = null; }
+          notifyAuthState("SIGNED_OUT", null);
+        }
+        function readPersistedSession() {
+          try {
+            var raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+            var session = raw ? JSON.parse(raw) : null;
+            return (session && session.token && session.uid) ? session : null;
+          } catch (e) { return null; }
+        }
+        function scheduleAuthRefresh(session) {
+          if (authRefreshTimer) clearTimeout(authRefreshTimer);
+          if (!session || !session.refreshToken || !session.expiresAt) return;
+          var delay = Math.min(
+            Math.max(session.expiresAt - Date.now() - 60000, 5000),
+            2147483647
+          );
+          authRefreshTimer = setTimeout(function () {
+            getSession().then(function (fresh) {
+              if (fresh) applySession(fresh);
+            });
+          }, delay);
+        }
+        // Equivalente ao getSession do cliente Supabase: devolve a
+        // sessão salva, renovando o token com o refresh_token quando
+        // ele está vencido ou perto de vencer.
+        function getSession() {
+          var session = readPersistedSession();
+          if (!session) return Promise.resolve(null);
+          if (!session.expiresAt || session.expiresAt > Date.now() + 60000) {
+            scheduleAuthRefresh(session);
+            return Promise.resolve(session);
+          }
+          if (!session.refreshToken) {
+            clearPersistedSession();
+            return Promise.resolve(null);
+          }
+          return authRequest("token?grant_type=refresh_token", {
+            refresh_token: session.refreshToken
+          }).then(function (data) {
+            var fresh = sessionFromAuthData(data, session.email);
+            fresh.role = session.role || "";
+            if (!fresh.uid) fresh.uid = session.uid;
+            if (!fresh.token) throw new Error("sem-token");
+            return persistSession(fresh, fresh.role);
+          }).catch(function () {
+            clearPersistedSession();
+            return null;
+          });
+        }
+        // Mostra a área logada de quem foi restaurado, sem pedir para
+        // preencher o cadastro de novo.
+        function applySession(session) {
+          if (!session) return;
+          if (session.role === "seamstress") {
+            seamstressSession = session;
+            renderSeamstressAuthSwitch();
+            fetchMySeamstressRow(session).then(function (row) {
+              mySeamstressRow = row;
+              fillSeamstressEdit(row);
+              showSeamstressLoggedState(row);
+              loadMyClients();
+            });
+          } else if (session.role === "client") {
+            clientSession = session;
+            fetchClientRow(session).then(function (row) {
+              if (row) {
+                clientRowId = row.id;
+                client = { name: row.nome || "", phone: row.whatsapp || "", city: row.cidade || "" };
+              }
+              renderClientStatus();
+            });
+          }
+        }
+        function restoreSession() {
+          if (typeof recoveryToken !== "undefined" && recoveryToken) return Promise.resolve(null);
+          return getSession().then(function (session) {
+            if (session) {
+              applySession(session);
+              notifyAuthState("INITIAL_SESSION", session);
+            }
+            return session;
+          });
+        }
+        // Login/logout em outra aba reflete nesta também.
+        window.addEventListener("storage", function (e) {
+          if (e.key !== AUTH_STORAGE_KEY) return;
+          var session = readPersistedSession();
+          if (session) {
+            applySession(session);
+          } else {
+            seamstressSession = null;
+            mySeamstressRow = null;
+            clientSession = null;
+            clientRowId = null;
+            client = null;
+            renderSeamstressAuthSwitch();
+            renderClientStatus();
+            $("seamstressForm").hidden = false;
+            $("seamstressSuccess").hidden = true;
+          }
+        });
+        // Cria a conta. Devolve a sessão — o token pode vir vazio se o
         // Supabase pedir confirmação do e-mail antes do primeiro acesso.
         function authSignUp(email, password) {
           return authRequest("signup", { email: email, password: password }).then(function (data) {
@@ -1168,20 +1315,15 @@
               err.code = "already-registered";
               throw err;
             }
-            return { uid: user.id || "", token: (data && data.access_token) || "", email: email };
+            return sessionFromAuthData(data, email);
           });
         }
         function authSignIn(email, password) {
           return authRequest("token?grant_type=password", { email: email, password: password })
-            .then(function (data) {
-              return {
-                uid: (data.user && data.user.id) || "",
-                token: data.access_token || "",
-                email: email
-              };
-            });
+            .then(function (data) { return sessionFromAuthData(data, email); });
         }
         function authSignOut(session) {
+          clearPersistedSession();
           if (!session || !session.token) return;
           authRequest("logout", null, session.token).catch(function () {});
         }
@@ -1804,7 +1946,7 @@
           btn.disabled = true;
           btn.textContent = "Salvando…";
           authSignUp(email, password).then(function (session) {
-            clientSession = session.token ? session : null;
+            clientSession = session.token ? persistSession(session, "client") : null;
             return sbInsertOwned("clientes", { nome: name, whatsapp: phone, cidade: city }, session)
               .then(function () { return session; });
           }).then(function (session) {
@@ -1839,7 +1981,7 @@
           btn.disabled = true;
           btn.textContent = "Entrando…";
           authSignIn(email, password).then(function (session) {
-            clientSession = session;
+            clientSession = persistSession(session, "client");
             return fetchClientRow(session);
           }).then(function (row) {
             if (row) {
@@ -2188,7 +2330,7 @@
           btn.disabled = true;
           btn.textContent = "Enviando…";
           authSignUp(email, password).then(function (session) {
-            seamstressSession = session.token ? session : null;
+            seamstressSession = session.token ? persistSession(session, "seamstress") : null;
             return sbInsertOwned("costureiras", {
               nome: name,
               whatsapp: phone,
@@ -2252,6 +2394,21 @@
               '<button class="btn btn-plum" type="button" id="openSeamstressLoginBtn">Entrar</button>';
           }
           $("openSeamstressLoginBtn").addEventListener("click", openSeamstressArea);
+        }
+
+        // Logada (inclusive ao recarregar a página): esconde o
+        // formulário de cadastro e mostra que está tudo salvo.
+        function showSeamstressLoggedState(row) {
+          $("seamstressForm").hidden = true;
+          $("seamstressSuccess").hidden = false;
+          $("seamstressSuccessText").textContent = row
+            ? (row.aprovada
+              ? "Seu cadastro está salvo e aprovado: você já aparece na busca. Você está logada como " +
+                seamstressSession.email + ". Toque em “Entrar no meu perfil” para editar seus dados e fotos."
+              : "Seu cadastro está salvo e aguardando aprovação. Você está logada como " +
+                seamstressSession.email + ". Toque em “Entrar no meu perfil” para editar seus dados e fotos — não precisa preencher o cadastro de novo.")
+            : "Você está logada como " + seamstressSession.email +
+              ". Toque em “Entrar no meu perfil” para completar seu cadastro.";
         }
 
         function fetchMySeamstressRow(session) {
@@ -2367,12 +2524,13 @@
           btn.disabled = true;
           btn.textContent = "Entrando…";
           authSignIn(email, password).then(function (session) {
-            seamstressSession = session;
+            seamstressSession = persistSession(session, "seamstress");
             return fetchMySeamstressRow(session);
           }).then(function (row) {
             mySeamstressRow = row;
             renderSeamstressAuthSwitch();
             fillSeamstressEdit(row);
+            showSeamstressLoggedState(row);
             showSeamstressMode("profile");
             loadMyClients();
             toast(row ? "Olá, " + firstName(row.nome) + "!" : "Complete seu perfil para terminar o cadastro.");
@@ -2457,6 +2615,8 @@
           seamstressSession = null;
           mySeamstressRow = null;
           renderSeamstressAuthSwitch();
+          $("seamstressForm").hidden = false;
+          $("seamstressSuccess").hidden = true;
           closeOverlay($("seamstressOverlay"));
           toast("Você saiu. Até logo!");
         });
@@ -2870,6 +3030,8 @@
         renderCityOptions();
         renderResults();
         renderClientStatus();
+        renderSeamstressAuthSwitch();
+        restoreSession();
         loadData();
       })();
     </script>
