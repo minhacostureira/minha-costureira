@@ -139,6 +139,19 @@
       .field { display: flex; flex-direction: column; gap: 0.35rem; }
       .field label { font-weight: 600; font-size: 0.88rem; }
       .field .hint { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+      .city-suggestion { font-size: 0.88rem; color: var(--muted); }
+      .city-suggestion button {
+        background: none; border: none; padding: 0.15rem 0; color: var(--teal);
+        font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px;
+      }
+      .geo-btn {
+        align-self: flex-start; background: var(--chip-bg); color: var(--ink);
+        border: 1.5px solid var(--line); border-radius: 999px; padding: 0.45rem 0.9rem;
+        font-weight: 700; min-height: 2.5rem;
+      }
+      .geo-btn:disabled { opacity: 0.6; }
+      .geo-status { margin: 0; font-size: 0.85rem; color: var(--muted); }
+      .geo-status:empty { display: none; }
       .input-wrap { position: relative; }
       .input-wrap svg {
         position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%);
@@ -640,7 +653,9 @@
                 </div>
                 <div class="field">
                   <label for="sCity">Cidade *</label>
-                  <input type="text" id="sCity" placeholder="Ex.: Montes Claros" autocomplete="address-level2" />
+                  <input type="text" id="sCity" placeholder="Ex.: Montes Claros" list="cityList" autocomplete="off" autocapitalize="words" spellcheck="false" />
+                  <button type="button" class="geo-btn" data-geo-for="sCity">Usar minha localização</button>
+                  <p class="geo-status" id="sCityGeoStatus" aria-live="polite"></p>
                 </div>
                 <div class="field">
                   <label for="sNeighborhood">Bairro *</label>
@@ -755,7 +770,9 @@
             </div>
             <div class="field full">
               <label for="cCity">Cidade *</label>
-              <input type="text" id="cCity" placeholder="Ex.: Montes Claros" autocomplete="address-level2" />
+              <input type="text" id="cCity" placeholder="Ex.: Montes Claros" list="cityList" autocomplete="off" autocapitalize="words" spellcheck="false" />
+                  <button type="button" class="geo-btn" data-geo-for="cCity">Usar minha localização</button>
+                  <p class="geo-status" id="cCityGeoStatus" aria-live="polite"></p>
             </div>
             <div class="field full">
               <label for="cEmail">Seu e-mail * <span class="hint">(para entrar depois)</span></label>
@@ -809,7 +826,9 @@
               </div>
               <div class="field full">
                 <label for="ceCity">Cidade *</label>
-                <input type="text" id="ceCity" autocomplete="address-level2" />
+                <input type="text" id="ceCity" list="cityList" autocomplete="off" autocapitalize="words" spellcheck="false" />
+                  <button type="button" class="geo-btn" data-geo-for="ceCity">Usar minha localização</button>
+                  <p class="geo-status" id="ceCityGeoStatus" aria-live="polite"></p>
               </div>
             </div>
             <p class="error" id="clientEditError" role="alert"></p>
@@ -924,7 +943,9 @@
               </div>
               <div class="field">
                 <label for="eCity">Cidade *</label>
-                <input type="text" id="eCity" autocomplete="address-level2" />
+                <input type="text" id="eCity" list="cityList" autocomplete="off" autocapitalize="words" spellcheck="false" />
+                  <button type="button" class="geo-btn" data-geo-for="eCity">Usar minha localização</button>
+                  <p class="geo-status" id="eCityGeoStatus" aria-live="polite"></p>
               </div>
               <div class="field">
                 <label for="eNeighborhood">Bairro *</label>
@@ -1066,6 +1087,149 @@
       </nav>
     </div>
 
+    <datalist id="cityList">
+      <option value="Salvador"></option>
+      <option value="Feira de Santana"></option>
+      <option value="Vitória da Conquista"></option>
+      <option value="Camaçari"></option>
+      <option value="Itabuna"></option>
+      <option value="Juazeiro"></option>
+      <option value="Lauro de Freitas"></option>
+      <option value="Ilhéus"></option>
+      <option value="Jequié"></option>
+      <option value="Teixeira de Freitas"></option>
+      <option value="Barreiras"></option>
+      <option value="Alagoinhas"></option>
+      <option value="Porto Seguro"></option>
+      <option value="Simões Filho"></option>
+      <option value="Paulo Afonso"></option>
+      <option value="Eunápolis"></option>
+      <option value="Santo Antônio de Jesus"></option>
+      <option value="Valença"></option>
+      <option value="Candeias"></option>
+      <option value="Guanambi"></option>
+      <option value="Jacobina"></option>
+      <option value="Serrinha"></option>
+      <option value="Senhor do Bonfim"></option>
+      <option value="Itapetinga"></option>
+      <option value="Irecê"></option>
+      <option value="Casa Nova"></option>
+      <option value="Bom Jesus da Lapa"></option>
+      <option value="Cruz das Almas"></option>
+      <option value="Dias d'Ávila"></option>
+      <option value="Luís Eduardo Magalhães"></option>
+      <option value="Itamaraju"></option>
+      <option value="Conceição do Coité"></option>
+      <option value="Campo Formoso"></option>
+      <option value="Barra do Choça"></option>
+      <option value="Iguaí"></option>
+      <option value="Morro do Chapéu"></option>
+      <option value="Seabra"></option>
+      <option value="Itaberaba"></option>
+      <option value="Brumado"></option>
+      <option value="Poções"></option>
+      <option value="Jaguaquara"></option>
+      <option value="Gandu"></option>
+      <option value="Santo Amaro"></option>
+      <option value="Mata de São João"></option>
+      <option value="Itaparica"></option>
+      <option value="Vera Cruz"></option>
+      <option value="Santa Cruz Cabrália"></option>
+      <option value="Belmonte"></option>
+      <option value="Prado"></option>
+      <option value="Alcobaça"></option>
+      <option value="Caravelas"></option>
+      <option value="Medeiros Neto"></option>
+      <option value="Mucuri"></option>
+      <option value="Nova Viçosa"></option>
+      <option value="Itanhém"></option>
+      <option value="Macarani"></option>
+      <option value="Maiquinique"></option>
+      <option value="Caatiba"></option>
+      <option value="Firmino Alves"></option>
+      <option value="Ibicuí"></option>
+      <option value="Itambé"></option>
+      <option value="Itororó"></option>
+      <option value="Potiraguá"></option>
+      <option value="Itajuípe"></option>
+      <option value="Coaraci"></option>
+      <option value="Ibicaraí"></option>
+      <option value="Uruçuca"></option>
+      <option value="Una"></option>
+      <option value="Canavieiras"></option>
+      <option value="Belo Horizonte"></option>
+      <option value="Uberlândia"></option>
+      <option value="Contagem"></option>
+      <option value="Juiz de Fora"></option>
+      <option value="Betim"></option>
+      <option value="Montes Claros"></option>
+      <option value="Ribeirão das Neves"></option>
+      <option value="Uberaba"></option>
+      <option value="Governador Valadares"></option>
+      <option value="Ipatinga"></option>
+      <option value="Sete Lagoas"></option>
+      <option value="Divinópolis"></option>
+      <option value="Santa Luzia"></option>
+      <option value="Ibirité"></option>
+      <option value="Poços de Caldas"></option>
+      <option value="Patos de Minas"></option>
+      <option value="Pouso Alegre"></option>
+      <option value="Teófilo Otoni"></option>
+      <option value="Barbacena"></option>
+      <option value="Sabará"></option>
+      <option value="Varginha"></option>
+      <option value="Conselheiro Lafaiete"></option>
+      <option value="Itabira"></option>
+      <option value="Araguari"></option>
+      <option value="Passos"></option>
+      <option value="Ubá"></option>
+      <option value="Coronel Fabriciano"></option>
+      <option value="Muriaé"></option>
+      <option value="Ituiutaba"></option>
+      <option value="Lavras"></option>
+      <option value="Vespasiano"></option>
+      <option value="Janaúba"></option>
+      <option value="Januária"></option>
+      <option value="Salinas"></option>
+      <option value="Bocaiuva"></option>
+      <option value="Pirapora"></option>
+      <option value="Curvelo"></option>
+      <option value="Diamantina"></option>
+      <option value="Araçuaí"></option>
+      <option value="Almenara"></option>
+      <option value="Nanuque"></option>
+      <option value="Carlos Chagas"></option>
+      <option value="Águas Formosas"></option>
+      <option value="Pedra Azul"></option>
+      <option value="Jequitinhonha"></option>
+      <option value="Itaobim"></option>
+      <option value="Medina"></option>
+      <option value="Taiobeiras"></option>
+      <option value="São Francisco"></option>
+      <option value="Brasília de Minas"></option>
+      <option value="Porteirinha"></option>
+      <option value="Espinosa"></option>
+      <option value="Jaíba"></option>
+      <option value="Manga"></option>
+      <option value="Monte Azul"></option>
+      <option value="Rio Pardo de Minas"></option>
+      <option value="São João do Paraíso"></option>
+      <option value="Grão Mogol"></option>
+      <option value="Francisco Sá"></option>
+      <option value="Capitão Enéas"></option>
+      <option value="Mirabela"></option>
+      <option value="Coração de Jesus"></option>
+      <option value="Jequitaí"></option>
+      <option value="Claro dos Poções"></option>
+      <option value="Engenheiro Navarro"></option>
+      <option value="Joaquim Felício"></option>
+      <option value="Buenópolis"></option>
+      <option value="Augusto de Lima"></option>
+      <option value="Corinto"></option>
+      <option value="Várzea da Palma"></option>
+      <option value="Buritizeiro"></option>
+      <option value="Lassance"></option>
+    </datalist>
     <script>
       (function () {
         "use strict";
@@ -1402,6 +1566,182 @@
             .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
         }
         function digits(s) { return String(s || "").replace(/\D/g, ""); }
+        /* ---------- Cidade padronizada ----------
+           Autocomplete (datalist cityList) + normalização de acento/caixa/
+           espaços + sugestão "você quis dizer" para grafia parecida.
+           Ao salvar, grava sempre a forma canônica (ex.: "itapetiga",
+           "ITAPETINGA" e "Itapetinga - BA" viram "Itapetinga"), para a
+           mesma cidade não aparecer duas vezes na busca. Cidade fora da
+           lista continua aceita, só com a caixa arrumada. */
+        var CITY_ALIASES = {
+          "conquista": "Vitória da Conquista",
+          "teixeira": "Teixeira de Freitas",
+          "feira": "Feira de Santana",
+          "moc": "Montes Claros",
+          "bh": "Belo Horizonte",
+          "ssa": "Salvador"
+        };
+        function cityList() {
+          var dl = $("cityList");
+          if (!dl) return [];
+          return Array.prototype.map.call(dl.options, function (o) { return o.value; });
+        }
+        function cityKey(s) {
+          return normalize(s).replace(/\s*[-/,]\s*(ba|mg|bahia|minas gerais)$/, "")
+            .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+        }
+        function editDistance(a, b) {
+          var m = a.length, n = b.length, prev = [], cur = [], i, j;
+          for (j = 0; j <= n; j++) prev[j] = j;
+          for (i = 1; i <= m; i++) {
+            cur[0] = i;
+            for (j = 1; j <= n; j++) {
+              cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+                prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            }
+            var tmp = prev; prev = cur; cur = tmp;
+          }
+          return prev[n];
+        }
+        // Cidade conhecida mais parecida com o texto, ou "" se nenhuma
+        // estiver perto o bastante (aí vale o que a pessoa escreveu).
+        function suggestCity(value) {
+          var key = cityKey(value);
+          if (!key) return "";
+          if (CITY_ALIASES[key]) return CITY_ALIASES[key];
+          var best = "", bestDist = 99, secondDist = 99;
+          cityList().forEach(function (c) {
+            var d = editDistance(key, cityKey(c));
+            if (d < bestDist) { secondDist = bestDist; bestDist = d; best = c; }
+            else if (d < secondDist) { secondDist = d; }
+          });
+          var limit = key.length <= 4 ? 1 : (key.length <= 7 ? 2 : 3);
+          if (best && bestDist <= limit && bestDist < secondDist) return best;
+          return "";
+        }
+        function titleCity(value) {
+          var small = { de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1 };
+          return String(value || "").trim().replace(/\s+/g, " ").split(" ").map(function (w, i) {
+            var low = w.toLowerCase();
+            if (i > 0 && small[normalize(low)]) return low;
+            return low.charAt(0).toUpperCase() + low.slice(1);
+          }).join(" ");
+        }
+        function canonicalCity(value) {
+          var raw = String(value || "").trim().replace(/\s+/g, " ");
+          if (!raw) return "";
+          var key = cityKey(raw);
+          if (CITY_ALIASES[key]) return CITY_ALIASES[key];
+          var exact = cityList().filter(function (c) { return cityKey(c) === key; })[0];
+          if (exact) return exact;
+          var near = suggestCity(raw);
+          if (near) return near;
+          return titleCity(raw.replace(/\s*[-/,]\s*(BA|MG)$/i, ""));
+        }
+        // Lê o campo, padroniza e devolve a forma que vai para o banco.
+        function canonicalCityInput(input) {
+          if (!input) return "";
+          var city = canonicalCity(input.value);
+          if (city) input.value = city;
+          return city;
+        }
+        function attachCityHelp(input) {
+          if (!input || input.dataset.cityHelp) return;
+          input.dataset.cityHelp = "1";
+          var box = document.createElement("div");
+          box.className = "city-suggestion";
+          box.hidden = true;
+          input.parentNode.insertBefore(box, input.nextSibling);
+          function refresh() {
+            var raw = input.value.trim();
+            var near = raw ? suggestCity(raw) : "";
+            if (near && cityKey(raw) !== cityKey(near)) {
+              box.innerHTML = "Você quis dizer <button type=\"button\"></button>?";
+              var btn = box.querySelector("button");
+              btn.textContent = near;
+              btn.addEventListener("click", function () {
+                input.value = near;
+                box.hidden = true;
+                input.focus();
+              });
+              box.hidden = false;
+            } else {
+              box.hidden = true;
+              box.innerHTML = "";
+            }
+          }
+          input.addEventListener("input", refresh);
+          input.addEventListener("blur", function () {
+            var raw = input.value.trim();
+            if (!raw) { box.hidden = true; return; }
+            var key = cityKey(raw);
+            var exact = CITY_ALIASES[key] ||
+              cityList().filter(function (c) { return cityKey(c) === key; })[0];
+            if (exact) { input.value = exact; box.hidden = true; }
+            else refresh();
+          });
+        }
+        ["sCity", "cCity", "ceCity", "eCity"].forEach(function (id) { attachCityHelp($(id)); });
+
+        /* ---------- Localização automática ----------
+           Botão "Usar minha localização": pede a posição ao navegador e
+           descobre a cidade (geocodificação reversa), preenchendo o campo
+           já padronizado. Digitar manualmente continua funcionando; se a
+           pessoa não autorizar ou der erro, nada é apagado do campo. */
+        function reverseGeocodeCity(lat, lon) {
+          var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+            encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) +
+            "&zoom=10&accept-language=pt-BR";
+          return fetch(url).then(function (r) {
+            if (!r.ok) throw new Error("geo");
+            return r.json();
+          }).then(function (j) {
+            var a = (j && j.address) || {};
+            var city = a.city || a.town || a.municipality || a.village || a.county || "";
+            if (!city) throw new Error("geo");
+            return city;
+          }).catch(function () {
+            var bdc = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" +
+              encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) +
+              "&localityLanguage=pt";
+            return fetch(bdc).then(function (r) {
+              if (!r.ok) throw new Error("geo");
+              return r.json();
+            }).then(function (j) {
+              var city = j.city || j.locality || "";
+              if (!city) throw new Error("geo");
+              return city;
+            });
+          });
+        }
+        document.querySelectorAll("[data-geo-for]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var input = $(btn.getAttribute("data-geo-for"));
+            var status = $(btn.getAttribute("data-geo-for") + "GeoStatus");
+            if (!input) return;
+            if (!navigator.geolocation) {
+              if (status) status.textContent = "Seu aparelho não tem localização. Digite sua cidade.";
+              input.focus();
+              return;
+            }
+            btn.disabled = true;
+            if (status) status.textContent = "Procurando sua cidade… autorize a localização se o aparelho perguntar.";
+            navigator.geolocation.getCurrentPosition(function (pos) {
+              reverseGeocodeCity(pos.coords.latitude, pos.coords.longitude).then(function (city) {
+                input.value = canonicalCity(city);
+                if (status) status.textContent = "Cidade preenchida: " + input.value + ". Confira se está certa; pode corrigir digitando.";
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+              }).catch(function () {
+                if (status) status.textContent = "Não consegui descobrir a cidade. Digite sua cidade.";
+              }).then(function () { btn.disabled = false; });
+            }, function () {
+              btn.disabled = false;
+              if (status) status.textContent = "Localização não autorizada. Digite sua cidade.";
+              input.focus();
+            }, { timeout: 15000, maximumAge: 300000 });
+          });
+        });
+
         function firstName(name) { return String(name || "").trim().split(/\s+/)[0] || ""; }
         function initials(name) {
           var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -1515,7 +1855,7 @@
           cities.forEach(function (c) { seen[normalize(c)] = true; });
           var extra = [];
           seamstresses.forEach(function (s) {
-            var city = String(s.city || "").trim();
+            var city = canonicalCity(s.city || "");
             if (city && !seen[normalize(city)]) {
               seen[normalize(city)] = true;
               extra.push(city);
@@ -2002,7 +2342,7 @@
           e.preventDefault();
           var name = $("cName").value.trim();
           var phone = $("cPhone").value.trim();
-          var city = $("cCity").value.trim();
+          var city = canonicalCityInput($("cCity"));
           var email = $("cEmail").value.trim();
           var password = $("cPassword").value;
           var err = $("clientError");
@@ -2083,7 +2423,7 @@
           e.preventDefault();
           var name = $("ceName").value.trim();
           var phone = $("cePhone").value.trim();
-          var city = $("ceCity").value.trim();
+          var city = canonicalCityInput($("ceCity"));
           var err = $("clientEditError");
           var msg = "";
           if (!name) msg = "Escreva seu nome.";
@@ -2370,7 +2710,7 @@
           e.preventDefault();
           var name = $("sName").value.trim();
           var phone = $("sPhone").value.trim();
-          var city = $("sCity").value.trim();
+          var city = canonicalCityInput($("sCity"));
           var neighborhood = $("sNeighborhood").value.trim();
           var where = $("sWhere").value.trim();
           var experience = $("sExperience").value.trim();
@@ -2503,7 +2843,7 @@
           var foto = parseFoto(row ? row.foto : "");
           $("eName").value = row ? (row.nome || "") : "";
           $("ePhone").value = row ? (row.whatsapp || "") : "";
-          $("eCity").value = row ? (row.cidade || "") : "";
+          $("eCity").value = row ? canonicalCity(row.cidade || "") : "";
           $("eNeighborhood").value = row ? (row.bairro || "") : "";
           $("eWhere").value = row ? (row.onde_costura || "") : "";
           $("eExperience").value = row ? (row.experiencia || "") : "";
@@ -2617,7 +2957,7 @@
           if (!seamstressSession) return;
           var name = $("eName").value.trim();
           var phone = $("ePhone").value.trim();
-          var city = $("eCity").value.trim();
+          var city = canonicalCityInput($("eCity"));
           var neighborhood = $("eNeighborhood").value.trim();
           var where = $("eWhere").value.trim();
           var experience = $("eExperience").value.trim();
@@ -3041,7 +3381,7 @@
             id: row.id,
             name: row.nome || "",
             phone: row.whatsapp || "",
-            city: row.cidade || "",
+            city: canonicalCity(row.cidade || ""),
             neighborhood: row.bairro || "",
             categories: Array.isArray(row.servicos) ? row.servicos : [],
             where: row.onde_costura || "",
