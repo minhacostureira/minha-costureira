@@ -355,6 +355,22 @@
       .lightbox-nav .count { color: var(--muted); font-weight: 700; }
       .error { color: var(--coral-dark); font-weight: 600; font-size: 0.9rem; margin: 0.7rem 0 0; display: none; }
       .error.show { display: block; }
+      .error ul { margin: 0.35rem 0 0; padding-left: 1.2rem; font-weight: 600; }
+      .error li { margin: 0.15rem 0; }
+      /* Destaque só depois de tentar enviar (nada nasce inválido) */
+      input.field-invalid, select.field-invalid, textarea.field-invalid {
+        border-color: var(--coral-dark) !important;
+        outline: 2px solid var(--coral);
+        outline-offset: 1px;
+      }
+      .field.field-invalid > label { color: var(--coral-dark); }
+      .cat-pick.field-invalid {
+        border: 2px solid var(--coral); border-radius: 14px; padding: 0.6rem;
+      }
+      .terms-accept.field-invalid {
+        border: 2px solid var(--coral-dark);
+        outline: 2px solid var(--coral); outline-offset: 1px;
+      }
       .auth-switch {
         display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem;
         border: 1.5px dashed var(--line); border-radius: 14px;
@@ -682,7 +698,7 @@
                 </div>
               </div>
               <label class="terms-accept" for="sTerms">
-                <input type="checkbox" id="sTerms" required />
+                <input type="checkbox" id="sTerms" aria-required="true" />
                 <span><strong>Li e aceito:</strong> o Minha Costureira só aproxima cliente e costureira. Preço, prazo, pagamento, entrega e qualidade são combinados direto entre cliente e costureira. O aplicativo não recebe pagamento e não se responsabiliza por problemas na costura ou no pagamento.</span>
               </label>
               <p class="error" id="seamstressError" role="alert"></p>
@@ -751,7 +767,7 @@
             </div>
           </div>
           <label class="terms-accept" for="cTerms">
-            <input type="checkbox" id="cTerms" required />
+            <input type="checkbox" id="cTerms" aria-required="true" />
             <span><strong>Li e aceito:</strong> o Minha Costureira só aproxima cliente e costureira. Preço, prazo, pagamento, entrega e qualidade são combinados direto entre cliente e costureira. O aplicativo não recebe pagamento e não se responsabiliza por problemas na costura ou no pagamento.</span>
           </label>
           <p class="error" id="clientError" role="alert"></p>
@@ -1382,7 +1398,8 @@
             .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
         function normalize(s) {
-          return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return String(s || "").trim().toLowerCase().normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
         }
         function digits(s) { return String(s || "").replace(/\D/g, ""); }
         function firstName(name) { return String(name || "").trim().split(/\s+/)[0] || ""; }
@@ -1509,7 +1526,10 @@
           select.innerHTML = '<option value="">Todas as cidades</option>' + cities.map(function (c) {
             return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
           }).join("");
-          if (cities.indexOf(current) !== -1) select.value = current;
+          // Mantém a cidade escolhida mesmo se a grafia no banco
+          // variar em acento/caixa/espaços (ex.: "VitÓria Da Conquista").
+          var match = cities.filter(function (c) { return normalize(c) === normalize(current); })[0];
+          select.value = match || "";
         }
 
         function filtered() {
@@ -1920,6 +1940,64 @@
           });
         });
 
+        /* ---------- Validação: todos os erros de uma vez ---------- */
+        // errors: [{ el: elemento, msg: "texto" }] na ordem do formulário.
+        function clearFieldInvalid(el) {
+          if (!el) return;
+          el.classList.remove("field-invalid");
+          el.removeAttribute("aria-invalid");
+          var wrap = el.closest ? el.closest(".field, .terms-accept") : null;
+          if (wrap) wrap.classList.remove("field-invalid");
+        }
+        function markFieldInvalid(el) {
+          if (!el) return;
+          el.classList.add("field-invalid");
+          if (el.setAttribute) el.setAttribute("aria-invalid", "true");
+          var wrap = el.closest ? el.closest(".field, .terms-accept") : null;
+          if (wrap) wrap.classList.add("field-invalid");
+        }
+        function showValidationErrors(form, err, errors) {
+          form.querySelectorAll(".field-invalid").forEach(function (el) {
+            el.classList.remove("field-invalid");
+            el.removeAttribute("aria-invalid");
+          });
+          if (!errors.length) {
+            err.textContent = "";
+            err.classList.remove("show");
+            return false;
+          }
+          errors.forEach(function (e) { markFieldInvalid(e.el); });
+          err.innerHTML = (errors.length === 1
+            ? "Falta corrigir 1 item:"
+            : "Faltam corrigir " + errors.length + " itens:") +
+            "<ul>" + errors.map(function (e) {
+              return "<li>" + esc(e.msg) + "</li>";
+            }).join("") + "</ul>";
+          err.classList.add("show");
+          var first = errors[0].el;
+          if (first) {
+            first.scrollIntoView({ behavior: "smooth", block: "center" });
+            var focusEl = first.matches && first.matches("input, select, textarea, button")
+              ? first
+              : first.querySelector("input, select, textarea, button");
+            if (focusEl) setTimeout(function () {
+              try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+            }, 350);
+          }
+          return true;
+        }
+        // Ao corrigir um campo, tira o destaque dele na hora.
+        ["seamstressForm", "clientForm"].forEach(function (formId) {
+          var form = $(formId);
+          if (!form) return;
+          form.addEventListener("input", function (e) { clearFieldInvalid(e.target); });
+          form.addEventListener("change", function (e) { clearFieldInvalid(e.target); });
+          form.addEventListener("click", function (e) {
+            var pick = e.target.closest ? e.target.closest("#seamstressCats") : null;
+            if (pick) clearFieldInvalid(pick);
+          });
+        });
+
         $("clientForm").addEventListener("submit", function (e) {
           e.preventDefault();
           var name = $("cName").value.trim();
@@ -1928,19 +2006,14 @@
           var email = $("cEmail").value.trim();
           var password = $("cPassword").value;
           var err = $("clientError");
-          var msg = "";
-          if (!name) msg = "Escreva seu nome.";
-          else if (digits(phone).length < 10 || digits(phone).length > 11) msg = "Confira o WhatsApp: precisa ter DDD + número.";
-          else if (!city) msg = "Escreva sua cidade.";
-          else if (!validEmail(email)) msg = "Confira seu e-mail.";
-          else if (password.length < 6) msg = "A senha precisa ter pelo menos 6 letras ou números.";
-          else if (!$("cTerms").checked) msg = "Marque “Li e aceito” para concluir o cadastro.";
-          if (msg) {
-            err.textContent = msg; err.classList.add("show");
-            if (!$("cTerms").checked && msg.indexOf("Li e aceito") !== -1) $("cTerms").focus();
-            return;
-          }
-          err.classList.remove("show");
+          var errors = [];
+          if (!name) errors.push({ el: $("cName"), msg: "Escreva seu nome." });
+          if (digits(phone).length < 10 || digits(phone).length > 11) errors.push({ el: $("cPhone"), msg: "Confira o WhatsApp: precisa ter DDD + número." });
+          if (!city) errors.push({ el: $("cCity"), msg: "Escreva sua cidade." });
+          if (!validEmail(email)) errors.push({ el: $("cEmail"), msg: "Confira seu e-mail." });
+          if (password.length < 6) errors.push({ el: $("cPassword"), msg: "A senha precisa ter pelo menos 6 letras ou números." });
+          if (!$("cTerms").checked) errors.push({ el: $("cTerms"), msg: "Marque “Li e aceito” para concluir o cadastro." });
+          if (showValidationErrors(e.target, err, errors)) return;
 
           var btn = $("clientSubmit");
           btn.disabled = true;
@@ -2308,22 +2381,17 @@
           var password = $("sPassword").value;
           var cats = CATEGORIES.filter(function (c) { return pickedCats[c]; });
           var err = $("seamstressError");
-          var msg = "";
-          if (!name) msg = "Escreva seu nome.";
-          else if (digits(phone).length < 10 || digits(phone).length > 11) msg = "Confira o WhatsApp: precisa ter DDD + número.";
-          else if (!city) msg = "Escreva sua cidade.";
-          else if (!neighborhood) msg = "Escreva seu bairro.";
-          else if (!cats.length) msg = "Marque pelo menos um tipo de costura que você faz.";
-          else if (instagramRaw && !instagram) msg = "Confira o Instagram: escreva como @seuusuario.";
-          else if (!validEmail(email)) msg = "Confira seu e-mail: é com ele que você entra depois.";
-          else if (password.length < 6) msg = "A senha precisa ter pelo menos 6 letras ou números.";
-          else if (!$("sTerms").checked) msg = "Marque “Li e aceito” para concluir o cadastro.";
-          if (msg) {
-            err.textContent = msg; err.classList.add("show");
-            if (!$("sTerms").checked && msg.indexOf("Li e aceito") !== -1) $("sTerms").focus();
-            return;
-          }
-          err.classList.remove("show");
+          var errors = [];
+          if (!name) errors.push({ el: $("sName"), msg: "Escreva seu nome." });
+          if (digits(phone).length < 10 || digits(phone).length > 11) errors.push({ el: $("sPhone"), msg: "Confira o WhatsApp: precisa ter DDD + número." });
+          if (!city) errors.push({ el: $("sCity"), msg: "Escreva sua cidade." });
+          if (!neighborhood) errors.push({ el: $("sNeighborhood"), msg: "Escreva seu bairro." });
+          if (!cats.length) errors.push({ el: $("seamstressCats"), msg: "Marque pelo menos um tipo de costura que você faz." });
+          if (instagramRaw && !instagram) errors.push({ el: $("sInstagram"), msg: "Confira o Instagram: escreva como @seuusuario." });
+          if (!validEmail(email)) errors.push({ el: $("sEmail"), msg: "Confira seu e-mail: é com ele que você entra depois." });
+          if (password.length < 6) errors.push({ el: $("sPassword"), msg: "A senha precisa ter pelo menos 6 letras ou números." });
+          if (!$("sTerms").checked) errors.push({ el: $("sTerms"), msg: "Marque “Li e aceito” para concluir o cadastro." });
+          if (showValidationErrors(e.target, err, errors)) return;
 
           var form = e.target;
           var btn = $("seamstressSubmit");
